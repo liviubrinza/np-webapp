@@ -117,13 +117,17 @@ class ProfileControllerTest {
 
     @Test
     void passwordFormLivesInAPopupOpenedByAButton() throws Exception {
-        mockMvc.perform(get("/admin/profile"))
+        String html = mockMvc.perform(get("/admin/profile"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(
-                        "class=\"btn btn-primary\" data-bs-toggle=\"modal\"\n                data-bs-target=\"#changePasswordModal\"")))
                 .andExpect(content().string(containsString("class=\"btn btn-primary\">Activează</a>")))
                 .andExpect(content().string(containsString("class=\"modal fade\" id=\"changePasswordModal\"")))
-                .andExpect(content().string(containsString("data-open-on-load=\"false\"")));
+                .andExpect(content().string(containsString("data-open-on-load=\"false\"")))
+                .andReturn().getResponse().getContentAsString();
+
+        // \s+ rather than a literal "\n": the attributes sit on two template lines, and a Windows
+        // checkout (core.autocrlf) turns that line break into "\r\n".
+        assertThat(html).containsPattern(
+                "class=\"btn btn-primary\" data-bs-toggle=\"modal\"\\s+data-bs-target=\"#changePasswordModal\"");
     }
 
     @Test
