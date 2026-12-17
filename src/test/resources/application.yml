@@ -35,6 +35,8 @@ logging:
 
 app:
   base-url: "http://localhost:8080"
+  security:
+    totp-encryption-key: "dGVzdC1vbmx5LXRvdHAta2V5LTMyLWJ5dGVzLWxvbmc="
   storage:
     documents-dir: ./target/test-data/documents
   logging:

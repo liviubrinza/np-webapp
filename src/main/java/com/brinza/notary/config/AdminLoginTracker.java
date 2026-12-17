@@ -41,6 +41,12 @@ public class AdminLoginTracker {
             return;
         }
         String username = userDetails.getUsername();
+        if (TotpAuthenticationFilter.isAwaitingTotp(event.getAuthentication())) {
+            // Password step only - TotpAuthenticationFilter publishes another event once the
+            // TOTP code is accepted, and that's when the login actually counts.
+            log.debug("username={} still has to pass the TOTP step, skipping login tracking", username);
+            return;
+        }
 
         // Establish (rather than wait for AdminSessionCorrelationFilter on the *next* request)
         // so this "logged in" activity entry already carries the same correlation ID as the

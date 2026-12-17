@@ -82,6 +82,17 @@ class ServicesControllerTest {
     }
 
     @Test
+    void rendersTheDurationDisclaimerAsAStyledNote() throws Exception {
+        when(serviceCatalogService.findActiveServices(any())).thenReturn(List.of());
+
+        mockMvc.perform(get("/ro/services"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"service-duration-note mt-3\" role=\"note\"")))
+                .andExpect(content().string(containsString("class=\"service-duration-note-icon\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("<h5>"))));
+    }
+
+    @Test
     void linksToBookingForm() throws Exception {
         when(serviceCatalogService.findActiveServices(any())).thenReturn(List.of());
 

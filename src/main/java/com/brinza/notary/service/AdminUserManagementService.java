@@ -1,6 +1,7 @@
 package com.brinza.notary.service;
 
 import com.brinza.notary.config.LoginAttemptService;
+import com.brinza.notary.domain.AdminRole;
 import com.brinza.notary.domain.AdminUser;
 import com.brinza.notary.dto.AdminUserForm;
 import com.brinza.notary.dto.AdminUserView;
@@ -82,6 +83,21 @@ public class AdminUserManagementService {
         log.debug("Unlocked admin user id={} username={}", id, adminUser.getUsername());
     }
 
+    /**
+     * Lost-phone recovery for ADMIN accounts: a TECHNICIAN turns their TOTP off. Deliberately
+     * not available for TECHNICIAN accounts - those are reset directly in the database.
+     */
+    @Transactional
+    public void disableTotp(Long id) {
+        AdminUser adminUser = getAdminEntity(id);
+        if (adminUser.getRole() != AdminRole.ADMIN) {
+            log.debug("Rejected TOTP reset for id={}: role={} is not ADMIN", id, adminUser.getRole());
+            throw new IllegalArgumentException("Autentificarea în doi pași poate fi dezactivată doar pentru conturile ADMIN.");
+        }
+        adminUser.disableTotp();
+        log.debug("TOTP disabled for admin user id={} username={}", id, adminUser.getUsername());
+    }
+
     @Transactional
     public void delete(Long id, String currentUsername) {
         AdminUser adminUser = getAdminEntity(id);
@@ -99,7 +115,8 @@ public class AdminUserManagementService {
 
     private static AdminUserView toView(AdminUser adminUser) {
         return new AdminUserView(adminUser.getId(), adminUser.getUsername(), adminUser.getFullName(), adminUser.getRole(),
-                adminUser.getCreatedAt(), adminUser.getLastLogin(), adminUser.isLocked(), adminUser.getLockUntil());
+                adminUser.getCreatedAt(), adminUser.getLastLogin(), adminUser.isLocked(), adminUser.getLockUntil(),
+                adminUser.isTotpEnabled());
     }
 
     private String validatePassword(String rawPassword, boolean required) {

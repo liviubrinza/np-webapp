@@ -48,20 +48,20 @@ class AdminUserAdminControllerTest {
     void listRendersAdminsFromService() throws Exception {
         LocalDateTime createdAt = LocalDateTime.of(2026, 1, 1, 9, 0);
         when(adminUserManagementService.listAdmins()).thenReturn(
-                List.of(new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, false, null)));
+                List.of(new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, false, null, false)));
 
         mockMvc.perform(get("/admin/users"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/users/list"))
                 .andExpect(model().attribute("admins",
-                        List.of(new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, false, null))));
+                        List.of(new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, false, null, false))));
     }
 
     @Test
     void detailRendersAdminFromService() throws Exception {
         LocalDateTime createdAt = LocalDateTime.of(2026, 1, 1, 9, 0);
         when(adminUserManagementService.getAdmin(1L)).thenReturn(
-                new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, false, null));
+                new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, false, null, false));
 
         mockMvc.perform(get("/admin/users/1"))
                 .andExpect(status().isOk())
@@ -74,7 +74,7 @@ class AdminUserAdminControllerTest {
         LocalDateTime createdAt = LocalDateTime.of(2026, 1, 1, 9, 0);
         LocalDateTime lockUntil = LocalDateTime.of(2026, 1, 1, 10, 0);
         when(adminUserManagementService.getAdmin(1L)).thenReturn(
-                new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, true, lockUntil));
+                new AdminUserView(1L, "titi", "Titi Full Name", AdminRole.TECHNICIAN, createdAt, null, true, lockUntil, false));
 
         mockMvc.perform(get("/admin/users/1"))
                 .andExpect(status().isOk())
@@ -164,5 +164,37 @@ class AdminUserAdminControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attributeExists("error"));
+    }
+
+    @Test
+    void disableTotpRedirectsToDetailWithSuccess() throws Exception {
+        mockMvc.perform(post("/admin/users/2/totp/disable").with(csrf()))
+                .andExpect(redirectedUrl("/admin/users/2"))
+                .andExpect(flash().attributeExists("success"));
+
+        org.mockito.Mockito.verify(adminUserManagementService).disableTotp(2L);
+    }
+
+    @Test
+    void disableTotpForTechnicianShowsError() throws Exception {
+        doThrow(new IllegalArgumentException("Doar ADMIN.")).when(adminUserManagementService).disableTotp(1L);
+
+        mockMvc.perform(post("/admin/users/1/totp/disable").with(csrf()))
+                .andExpect(redirectedUrl("/admin/users/1"))
+                .andExpect(flash().attribute("error", "Doar ADMIN."));
+    }
+
+    @Test
+    void detailShowsDisableTotpButtonOnlyForAnAdminWithTotp() throws Exception {
+        LocalDateTime createdAt = LocalDateTime.of(2026, 1, 1, 10, 0);
+        when(adminUserManagementService.getAdmin(2L)).thenReturn(
+                new AdminUserView(2L, "ana", "Ana", AdminRole.ADMIN, createdAt, null, false, null, true));
+        when(adminUserManagementService.getAdmin(1L)).thenReturn(
+                new AdminUserView(1L, "titi", "Titi", AdminRole.TECHNICIAN, createdAt, null, false, null, true));
+
+        mockMvc.perform(get("/admin/users/2"))
+                .andExpect(content().string(containsString("action=\"/admin/users/2/totp/disable\"")));
+        mockMvc.perform(get("/admin/users/1"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("/totp/disable"))));
     }
 }

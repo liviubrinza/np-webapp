@@ -163,4 +163,21 @@ class LoginAttemptServiceTest {
 
         verify(adminUserRepository, never()).findByUsername(any());
     }
+
+    @Test
+    void passwordStepOfATotpLoginDoesNotResetTheFailureCount() {
+        when(systemSettings.getLoginLockoutMaxAttempts()).thenReturn(2);
+        when(systemSettings.getLoginLockoutLockDurationMinutes()).thenReturn(15);
+        AdminUser adminUser = new AdminUser("titi", "hash", "Titi Full Name", AdminRole.ADMIN);
+        when(adminUserRepository.findByUsername("titi")).thenReturn(Optional.of(adminUser));
+        LoginAttemptService service = service();
+
+        service.recordFailure("titi");
+        service.onAuthenticationSuccess(new AuthenticationSuccessEvent(UsernamePasswordAuthenticationToken.authenticated(
+                "titi", null, org.springframework.security.core.authority.AuthorityUtils.createAuthorityList(
+                        "ROLE_ADMIN", TotpAuthenticationFilter.TOTP_REQUIRED_AUTHORITY))));
+        service.recordFailure("titi");
+
+        assertThat(adminUser.isLocked()).isTrue();
+    }
 }

@@ -1,16 +1,23 @@
 package com.brinza.notary.config;
 
+import com.brinza.notary.service.TotpService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authorization.AuthorizationManagerFactories;
+import org.springframework.security.authorization.AuthorizationManagerFactory;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -54,8 +61,23 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    // Opt-in TOTP (Spring Security 7 multi-factor support): every role/authenticated rule below
+    // additionally requires FACTOR_TOTP, but only for users carrying the TOTP_REQUIRED marker,
+    // i.e. those who enabled it on their Profile page. Everyone else is unaffected. permitAll()
+    // rules aren't wrapped, which is what keeps the TOTP page itself reachable.
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public AuthorizationManagerFactory<Object> authorizationManagerFactory() {
+        return AuthorizationManagerFactories.multiFactor()
+                .requireFactors(TotpAuthenticationFilter.TOTP_FACTOR_AUTHORITY)
+                .when(TotpAuthenticationFilter::requiresTotp)
+                .build();
+    }
+
+    // ObjectProvider, not TotpService directly: the @WebMvcTest slices import this class but not
+    // the service layer, so the lookup is deferred to the (rare) TOTP POST itself.
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<TotpService> totpService,
+                                                   ApplicationEventPublisher eventPublisher) throws Exception {
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
                 .headers(headers -> headers
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
@@ -64,7 +86,7 @@ public class SecurityConfig {
                                 new ContentSecurityPolicyHeaderWriter(CSP_DIRECTIVES))))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/admin/login").permitAll()
+                        .requestMatchers("/admin/login", TotpAuthenticationFilter.TOTP_LOGIN_URL).permitAll()
                         .requestMatchers("/admin/appointments/**").hasAnyRole("ADMIN", "TECHNICIAN")
                         // Exact match, evaluated before the "/admin/statistics/**" rule below: the
                         // Requests (Cereri) tab is open to both roles, every other statistics tab
@@ -94,6 +116,13 @@ public class SecurityConfig {
                         })
                         .permitAll()
                 )
+                // A password-authenticated user missing the TOTP factor goes to the code page
+                // (the request is saved and replayed after the code is accepted).
+                .exceptionHandling(exceptions -> exceptions.defaultDeniedHandlerForMissingAuthority(
+                        new LoginUrlAuthenticationEntryPoint(TotpAuthenticationFilter.TOTP_LOGIN_URL),
+                        TotpAuthenticationFilter.TOTP_FACTOR_AUTHORITY))
+                .addFilterAfter(new TotpAuthenticationFilter(totpService, eventPublisher),
+                        UsernamePasswordAuthenticationFilter.class)
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
                         .logoutSuccessUrl("/admin/login?logout")

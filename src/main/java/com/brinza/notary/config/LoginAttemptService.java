@@ -58,6 +58,11 @@ public class LoginAttemptService {
 
     @EventListener
     public void onAuthenticationSuccess(AuthenticationSuccessEvent event) {
+        // A correct password alone mustn't reset the count while a TOTP code is still due, or
+        // re-entering the password between wrong codes would allow unlimited code guesses.
+        if (TotpAuthenticationFilter.isAwaitingTotp(event.getAuthentication())) {
+            return;
+        }
         recordSuccess(event.getAuthentication().getName());
     }
 

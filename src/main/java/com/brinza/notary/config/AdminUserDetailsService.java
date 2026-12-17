@@ -4,12 +4,16 @@ import com.brinza.notary.domain.AdminUser;
 import com.brinza.notary.repository.AdminUserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Component
 public class AdminUserDetailsService implements UserDetailsService {
@@ -34,9 +38,15 @@ public class AdminUserDetailsService implements UserDetailsService {
 
         boolean locked = loginAttemptService.isLocked(username);
         log.debug("AdminUser found for username={}, role={}, locked={}", username, adminUser.getRole(), locked);
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + adminUser.getRole().name()));
+        if (adminUser.isTotpEnabled()) {
+            // Marker that makes SecurityConfig require the TOTP factor for this login.
+            authorities.add(new SimpleGrantedAuthority(TotpAuthenticationFilter.TOTP_REQUIRED_AUTHORITY));
+        }
         return User.withUsername(adminUser.getUsername())
                 .password(adminUser.getPasswordHash())
-                .authorities(new SimpleGrantedAuthority("ROLE_" + adminUser.getRole().name()))
+                .authorities(authorities)
                 .accountLocked(locked)
                 .build();
     }

@@ -115,6 +115,19 @@ public class AdminUserAdminController {
         return "redirect:/admin/users/" + id;
     }
 
+    @PostMapping("/{id}/totp/disable")
+    public String disableTotp(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            adminUserManagementService.disableTotp(id);
+            adminActivityLogger.log("Disabled two-factor authentication for user #%d".formatted(id));
+            redirectAttributes.addFlashAttribute("success", "Autentificarea în doi pași a fost dezactivată.");
+        } catch (IllegalArgumentException e) {
+            log.debug("Could not disable TOTP for id={}: {}", id, e.getMessage());
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/users/" + id;
+    }
+
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, Authentication authentication, RedirectAttributes redirectAttributes) {
         try {

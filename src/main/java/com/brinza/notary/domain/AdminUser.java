@@ -49,6 +49,17 @@ public class AdminUser {
     @Column(nullable = false, length = 10)
     private AdminTheme theme = AdminTheme.LIGHT;
 
+    @Column(name = "totp_enabled", nullable = false)
+    private boolean totpEnabled = false;
+
+    // AES-GCM ciphertext (TotpSecretCipher), never the raw Base32 secret.
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
+    // Last accepted TOTP time step, so the same code can't be replayed within its window.
+    @Column(name = "totp_last_step")
+    private Long totpLastStep;
+
     protected AdminUser() {
     }
 
@@ -134,5 +145,33 @@ public class AdminUser {
 
     public void setTheme(AdminTheme theme) {
         this.theme = theme;
+    }
+
+    public boolean isTotpEnabled() {
+        return totpEnabled;
+    }
+
+    public String getTotpSecret() {
+        return totpSecret;
+    }
+
+    public Long getTotpLastStep() {
+        return totpLastStep;
+    }
+
+    public void setTotpLastStep(Long totpLastStep) {
+        this.totpLastStep = totpLastStep;
+    }
+
+    public void enableTotp(String encryptedSecret, long acceptedStep) {
+        this.totpEnabled = true;
+        this.totpSecret = encryptedSecret;
+        this.totpLastStep = acceptedStep;
+    }
+
+    public void disableTotp() {
+        this.totpEnabled = false;
+        this.totpSecret = null;
+        this.totpLastStep = null;
     }
 }

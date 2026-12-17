@@ -7,20 +7,18 @@
 
 <main class="container my-4" style="max-width: 480px;">
     <div class="page-panel">
-        <h1 class="h3 mb-3">Profilul meu</h1>
-        <hr/>
+        <h1 class="h3 mb-3 profile-section-title">Profilul meu</h1>
 
         <div th:replace="~{admin/fragments :: flashAlerts}"></div>
 
         <dl class="row mb-0">
-            <dt class="col-sm-3">Nume de utilizator</dt>
-            <dd class="col-sm-9" th:text="${username}"></dd>
-            <dt class="col-sm-3">Nume complet</dt>
-            <dd class="col-sm-9" th:text="${fullName}"></dd>
+            <dt class="col-6 text-nowrap">Nume de utilizator</dt>
+            <dd class="col-6 text-end" th:text="${username}"></dd>
+            <dt class="col-6 text-nowrap">Nume complet</dt>
+            <dd class="col-6 text-end" th:text="${fullName}"></dd>
         </dl>
-        <hr/>
 
-        <h2 class="h5 mb-3">Temă</h2>
+        <h2 class="h5 mb-3 mt-4 profile-section-title">Temă</h2>
         <form th:action="@{/admin/profile/theme}" method="post">
             <div class="mb-3">
                 <div class="form-check form-check-inline" th:each="t : ${themes}">
@@ -30,34 +28,77 @@
                 </div>
             </div>
         </form>
-        <hr/>
 
-        <h2 class="h5 mb-3">Schimbă parola</h2>
-        <form th:action="@{/admin/profile/password}" th:object="${changePasswordForm}" method="post">
+        <h2 class="h5 mb-3 mt-4 profile-section-title">Autentificare în doi pași</h2>
+        <div th:unless="${totpEnabled}">
+            <p class="text-muted">Inactivă. La autentificare se cere doar parola.</p>
+            <a th:href="@{/admin/profile/totp}" class="btn btn-primary">Activează</a>
+        </div>
+        <form th:if="${totpEnabled}" th:action="@{/admin/profile/totp/disable}" method="post">
+            <p><span class="badge bg-success">Activă</span></p>
             <div class="mb-3">
-                <label class="form-label">Parola curentă</label>
-                <input type="password" th:field="*{currentPassword}" class="form-control"
-                       th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid'"/>
-                <div class="invalid-feedback" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></div>
+                <label class="form-label" for="totp-disable-code">Cod din aplicație (pentru dezactivare)</label>
+                <input type="text" id="totp-disable-code" name="code" class="form-control" required
+                       inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7"/>
             </div>
-            <div class="mb-3">
-                <label class="form-label">Parola nouă</label>
-                <input type="password" th:field="*{newPassword}" class="form-control"
-                       th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'"/>
-                <div class="invalid-feedback" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label">Confirmă parola nouă</label>
-                <input type="password" th:field="*{confirmNewPassword}" class="form-control"
-                       th:classappend="${#fields.hasErrors('confirmNewPassword') or #fields.hasErrors('confirmationMatching')} ? 'is-invalid'"/>
-                <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmNewPassword')}" th:errors="*{confirmNewPassword}"></div>
-                <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmationMatching')}" th:errors="*{confirmationMatching}"></div>
-            </div>
-            <button type="submit" class="btn btn-primary">Actualizează parola</button>
-            <a th:href="@{/admin/appointments}" class="btn btn-outline-secondary">Anulează</a>
+            <button type="submit" class="btn btn-outline-danger">Dezactivează</button>
         </form>
+
+        <!--<h2 class="h5 mb-3 mt-4 profile-section-title">Schimbă parola</h2> -->
+        <hr/>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                data-bs-target="#changePasswordModal">Schimbă parola</button>
     </div>
 </main>
+
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalTitle"
+     aria-hidden="true" th:data-open-on-load="${openPasswordModal == true}">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" th:action="@{/admin/profile/password}" th:object="${changePasswordForm}" method="post">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="changePasswordModalTitle">Schimbă parola</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Închide"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger" th:if="${passwordError}" th:text="${passwordError}"></div>
+                <div class="mb-3">
+                    <label class="form-label">Parola curentă</label>
+                    <input type="password" th:field="*{currentPassword}" class="form-control"
+                           th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid'"/>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Parola nouă</label>
+                    <input type="password" th:field="*{newPassword}" class="form-control"
+                           th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'"/>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Confirmă parola nouă</label>
+                    <input type="password" th:field="*{confirmNewPassword}" class="form-control"
+                           th:classappend="${#fields.hasErrors('confirmNewPassword') or #fields.hasErrors('confirmationMatching')} ? 'is-invalid'"/>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmNewPassword')}" th:errors="*{confirmNewPassword}"></div>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmationMatching')}" th:errors="*{confirmationMatching}"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Anulează</button>
+                <button type="submit" class="btn btn-primary">Actualizează parola</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Re-open the password popup when the server re-rendered the page with errors from it.
+    // The Bootstrap bundle is a deferred script, so it has run by DOMContentLoaded.
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = document.getElementById('changePasswordModal');
+        if (modal.dataset.openOnLoad === 'true') {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    });
+</script>
 
 </body>
 </html>
