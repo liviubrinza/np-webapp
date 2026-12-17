@@ -47,6 +47,13 @@
                     <th class="text-muted">Blocat până</th>
                     <td th:text="${#temporals.format(admin.lockUntil(), 'dd MMM yyyy, HH:mm')}"></td>
                 </tr>
+                <tr>
+                    <th class="text-muted">Autentificare în doi pași</th>
+                    <td>
+                        <span th:if="${admin.totpEnabled()}" class="badge bg-success">Activă</span>
+                        <span th:unless="${admin.totpEnabled()}" class="badge bg-secondary">Inactivă</span>
+                    </td>
+                </tr>
                 </tbody>
             </table>
         </div>
@@ -55,6 +62,11 @@
     <a th:href="@{/admin/users/{id}/edit(id=${admin.id()})}" class="btn btn-outline-secondary btn-sm">Editează</a>
     <form th:if="${admin.locked()}" th:action="@{/admin/users/{id}/unlock(id=${admin.id()})}" method="post" class="d-inline">
         <button type="submit" class="btn btn-outline-danger btn-sm">Deblochează</button>
+    </form>
+    <form th:if="${admin.totpEnabled() and admin.role().name() == 'ADMIN'}"
+          th:action="@{/admin/users/{id}/totp/disable(id=${admin.id()})}" method="post" class="d-inline"
+          onsubmit="return confirm('Dezactivați autentificarea în doi pași pentru acest cont?');">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Dezactivează 2FA</button>
     </form>
 </main>
 

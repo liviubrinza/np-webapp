@@ -52,3 +52,22 @@ app's only outbound HTTP dependency. In a production environment, the firewall/n
 policy must allow outgoing traffic from the app to `ip-api.com` on port 80 (plain HTTP -
 the free tier doesn't offer HTTPS), or these lookups will simply time out and locations
 will stay unresolved (shown as `—` in the table) - nothing else is affected.
+
+## Two-Factor Authentication (TOTP)
+
+Admin users can turn on two-factor authentication from **Profil** (any authenticator app:
+Microsoft Authenticator, Google Authenticator, Authy...). Each user's TOTP secret is stored
+AES-encrypted with the key from `app.security.totp-encryption-key`:
+
+- `h2` profile: a fixed dev-only key in `application.yml`.
+- `docker` profile: required `TOTP_ENCRYPTION_KEY` env var (Base64, 32 bytes - generate one
+  with `openssl rand -base64 32`). The app won't start without it. Changing it later makes
+  every enrolled secret unreadable, so those users would have to be reset.
+
+Lost phone: a TECHNICIAN can turn 2FA off for an ADMIN account from that user's detail page.
+For a TECHNICIAN account, reset it directly in the database:
+
+```sql
+UPDATE admin_users SET totp_enabled = FALSE, totp_secret = NULL, totp_last_step = NULL
+WHERE username = '<username>';
+```

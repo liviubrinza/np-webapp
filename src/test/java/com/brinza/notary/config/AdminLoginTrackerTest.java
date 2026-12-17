@@ -91,4 +91,34 @@ class AdminLoginTrackerTest {
         UserDetails principal = User.withUsername(username).password("hash").authorities("ROLE_TECHNICIAN").build();
         return new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
     }
+
+    @Test
+    void passwordStepOfATotpLoginIsNotTrackedYet() {
+        UserDetails principal = User.withUsername("titi").password("hash")
+                .authorities("ROLE_ADMIN", TotpAuthenticationFilter.TOTP_REQUIRED_AUTHORITY).build();
+        var event = new AuthenticationSuccessEvent(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+
+        tracker().onAuthenticationSuccess(event);
+
+        verifyNoInteractions(adminSessionRegistry, adminActivityLogger, adminUserRepository);
+    }
+
+    @Test
+    void completedTotpLoginIsTracked() {
+        when(request.getSession(true)).thenReturn(session);
+        when(adminSessionRegistry.establish(session, "titi")).thenReturn("corr-abc");
+        AdminUser adminUser = new AdminUser("titi", "hash", "Titi Full Name", AdminRole.ADMIN);
+        when(adminUserRepository.findByUsername("titi")).thenReturn(Optional.of(adminUser));
+        UserDetails principal = User.withUsername("titi").password("hash")
+                .authorities("ROLE_ADMIN", TotpAuthenticationFilter.TOTP_REQUIRED_AUTHORITY,
+                        TotpAuthenticationFilter.TOTP_FACTOR_AUTHORITY).build();
+        var event = new AuthenticationSuccessEvent(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+
+        tracker().onAuthenticationSuccess(event);
+
+        assertThat(adminUser.getLastLogin()).isNotNull();
+        verify(adminActivityLogger).log("titi", "User 'titi' logged in");
+    }
 }

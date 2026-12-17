@@ -220,4 +220,28 @@ class AdminUserManagementServiceTest {
             throw new RuntimeException(e);
         }
     }
+
+    @Test
+    void disableTotpTurnsOffTwoFactorForAnAdminAccount() {
+        service = service();
+        AdminUser admin = new AdminUser("ana", "hash", "Ana", AdminRole.ADMIN);
+        admin.enableTotp("encrypted", 42L);
+        when(adminUserRepository.findById(2L)).thenReturn(Optional.of(admin));
+
+        service.disableTotp(2L);
+
+        assertThat(admin.isTotpEnabled()).isFalse();
+        assertThat(admin.getTotpSecret()).isNull();
+    }
+
+    @Test
+    void disableTotpIsRejectedForATechnicianAccount() {
+        service = service();
+        AdminUser technician = new AdminUser("titi", "hash", "Titi", AdminRole.TECHNICIAN);
+        technician.enableTotp("encrypted", 42L);
+        when(adminUserRepository.findById(1L)).thenReturn(Optional.of(technician));
+
+        assertThatThrownBy(() -> service.disableTotp(1L)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(technician.isTotpEnabled()).isTrue();
+    }
 }

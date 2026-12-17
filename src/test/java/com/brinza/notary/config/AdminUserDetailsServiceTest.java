@@ -63,4 +63,17 @@ class AdminUserDetailsServiceTest {
         assertThatThrownBy(() -> service().loadUserByUsername("ghost"))
                 .isInstanceOf(UsernameNotFoundException.class);
     }
+
+    @Test
+    void addsTotpRequiredMarkerOnlyWhenTotpIsEnabled() {
+        AdminUser adminUser = new AdminUser("titi", "hash", "Titi Full Name", AdminRole.ADMIN);
+        adminUser.enableTotp("encrypted", 1L);
+        when(adminUserRepository.findByUsername("titi")).thenReturn(Optional.of(adminUser));
+        when(loginAttemptService.isLocked("titi")).thenReturn(false);
+
+        UserDetails details = service().loadUserByUsername("titi");
+
+        assertThat(details.getAuthorities()).extracting(GrantedAuthority::getAuthority)
+                .containsExactlyInAnyOrder("ROLE_ADMIN", TotpAuthenticationFilter.TOTP_REQUIRED_AUTHORITY);
+    }
 }

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org" th:data-bs-theme="${adminTheme}">
+<head th:replace="~{admin/fragments :: head('Activare autentificare în doi pași', ~{})}"></head>
+<body>
+
+<nav th:replace="~{admin/fragments :: navbar}"></nav>
+
+<main class="container my-4" style="max-width: 480px;">
+    <a th:href="@{/admin/profile}" class="d-inline-block mb-3">&larr; Înapoi la profil</a>
+
+    <div class="page-panel">
+        <h1 class="h3 mb-3">Activare autentificare în doi pași</h1>
+        <hr/>
+
+        <div th:replace="~{admin/fragments :: flashAlerts}"></div>
+
+        <ol class="ps-3">
+            <li class="mb-2">Deschideți aplicația de autentificare (Microsoft Authenticator, Google Authenticator...)
+                și scanați codul QR.</li>
+            <li class="mb-2">Dacă nu puteți scana, introduceți manual cheia de mai jos.</li>
+            <li class="mb-2">Introduceți codul de 6 cifre afișat de aplicație pentru confirmare.</li>
+        </ol>
+
+        <div class="text-center my-3">
+            <img th:src="${enrollment.qrDataUri()}" alt="Cod QR pentru aplicația de autentificare"
+                 width="220" height="220" class="border"/>
+        </div>
+        <p class="text-center"><code class="user-select-all" th:text="${enrollment.secret()}"></code></p>
+
+        <form th:action="@{/admin/profile/totp/enable}" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="code">Cod de confirmare</label>
+                <input type="text" id="code" name="code" class="form-control" required autofocus
+                       inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7"/>
+            </div>
+            <button type="submit" class="btn btn-primary">Activează</button>
+            <a th:href="@{/admin/profile}" class="btn btn-outline-secondary">Anulează</a>
+        </form>
+    </div>
+</main>
+
+</body>
+</html>

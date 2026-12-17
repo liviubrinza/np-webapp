@@ -563,6 +563,30 @@ theme. The datepicker fragment adds flatpickr's dark CSS, and the statistics
 chart switches its text colours, when the theme is dark. Tests:
 `AdminThemeWorkflowTest`.
 
+Beyond spec: opt-in TOTP two-factor login per admin user (Profile page: enable via QR
+code + confirming code, disable with a valid code), built on Spring Security 7's MFA support
+rather than a hand-rolled partial-login state. A user with `totp_enabled` (`V19`) gets a
+`TOTP_REQUIRED` marker authority from `AdminUserDetailsService`; `SecurityConfig`'s
+`AuthorizationManagerFactory` (`multiFactor().requireFactors("FACTOR_TOTP").when(marker)`)
+then adds the factor to every role/`authenticated()` rule (`permitAll` isn't wrapped, which is
+what keeps `/admin/login/totp` reachable), and `defaultDeniedHandlerForMissingAuthority`
+redirects there. `TotpAuthenticationFilter` (built in `SecurityConfig`, not a `@Component`,
+`TotpService` via `ObjectProvider` for the `@WebMvcTest` slices) checks the code and, with
+`mfaEnabled`, merges `FACTOR_TOTP` into the session's password login. TOTP itself is
+hand-written RFC 6238 (`Totp`, verified against the RFC vectors); only the QR image uses a
+library (ZXing `core`). Secrets are AES-GCM encrypted (`TotpSecretCipher`,
+`app.security.totp-encryption-key`, env `TOTP_ENCRYPTION_KEY` on docker); the last accepted
+time step blocks replay; wrong codes feed `LoginAttemptService`'s lockout.
+- Gotcha: the password step still fires `AuthenticationSuccessEvent`, so `AdminLoginTracker`
+  and `LoginAttemptService` skip it while `TotpAuthenticationFilter.isAwaitingTotp` — otherwise
+  re-entering the password would reset the failure count between wrong codes (unlimited
+  guesses) and log a login that never completed. The filter publishes its own success event
+  once the code is accepted.
+- Lost phone: TECHNICIAN can disable an ADMIN's TOTP (`POST /admin/users/{id}/totp/disable`);
+  deliberately not for TECHNICIAN accounts — those are reset in the DB (README).
+- Tests: `TotpLoginWorkflowTest` (non-`@Transactional`, like
+  `LoginAttemptServicePersistenceTest`), `TotpTest`, `TotpServiceTest`, `TotpSecretCipherTest`.
+
 Not started:
 
 - [ ] 12. Dockerize — no `Dockerfile`, `docker-compose.yml`, or
