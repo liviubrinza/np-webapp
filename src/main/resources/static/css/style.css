@@ -330,7 +330,7 @@ a:hover {
 
 .timeline-hour-label {
     width: 4.5rem;
-    height: 60px;
+    height: 90px;
     padding: 0.25rem 0.5rem;
     border-top: 1px solid var(--brand-border);
     vertical-align: top;
@@ -349,7 +349,7 @@ a:hover {
         var(--brand-border) 0,
         var(--brand-border) 1px,
         transparent 1px,
-        transparent 60px
+        transparent 90px
     );
 }
 

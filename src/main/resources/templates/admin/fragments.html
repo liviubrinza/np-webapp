@@ -148,7 +148,7 @@
                      th:each="a : ${appointments}"
                      th:if="${a.status.name() != 'CANCELLED'}"
                      th:with="startMin=${a.requestedFor.hour * 60 + a.requestedFor.minute}, endMin=${a.endedAt.hour * 60 + a.endedAt.minute}, backTarget='/admin/calendar?date=' + ${#temporals.format(a.requestedFor, 'yyyy-MM-dd')}"
-                     th:style="|top: ${(startMin - 540) * 2}px; height: ${(endMin - startMin) * 2}px;|"
+                     th:style="|top: ${(startMin - 540) * 3}px; height: ${(endMin - startMin) * 3}px;|"
                      th:classappend="${'timeline-block-' + a.status.name().toLowerCase()}">
                     <a class="timeline-block-link" th:href="@{/admin/appointments/{id}(id=${a.id}, back=${backTarget})}">
                         <span class="timeline-block-header">
