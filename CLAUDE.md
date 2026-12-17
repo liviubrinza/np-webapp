@@ -70,8 +70,8 @@ Two audiences, two areas of the app:
 
 ## Tech Stack
 
-- Java 25 (LTS), Spring Boot 4.1.x (latest
-  stable, requires Spring Framework 7.0.8+), Maven (single module)
+- Java 25 (LTS), Spring Boot 4.2.x (latest
+  stable, requires Spring Framework 7.1+), Maven (single module)
 - Thymeleaf for server-side rendering (both public site and admin panel)
 - Bootstrap (latest 5.x) for styling, loaded via CDN in the base layout
   template — use its grid, forms, nav, and card components rather than
@@ -91,11 +91,11 @@ Two audiences, two areas of the app:
 - Flyway for DB schema migrations (start with `V1__init.sql`)
 
 Note: Spring Boot 4 moved/changed some packages and config compared to 3.x
-(Spring Framework 7 API changes). Check current Spring Boot 4.1 docs/migration
+(Spring Framework 7 API changes). Check current Spring Boot 4.2 docs/migration
 notes when scaffolding rather than relying on 3.x-era tutorials or examples.
 
 **Always search current web documentation before writing code against any of
-these dependencies**, especially the newest ones (Spring Boot 4.1, Spring
+these dependencies**, especially the newest ones (Spring Boot 4.2, Spring
 Framework 7, Spring Security 7, Hibernate 7). Training data likely predates
 or only partially covers these releases — don't guess at APIs, config
 property names, or migration steps from memory. When in doubt, look it up.
@@ -248,7 +248,7 @@ Steps 1–11 done and verified (full automated suite, not just manual curl
 checks). Base package: `com.brinza.notary`. Everything under "beyond spec"
 below was added on top of the original numbered plan.
 
-- [x] **1. Scaffold** — Spring Boot 4.1.0, Java 25, Maven. `application.yml`
+- [x] **1. Scaffold** — Spring Boot 4.2.0 (upgraded from 4.1.0 on 2026-12-17), Java 25, Maven. `application.yml`
       with `h2` (default) and `docker` profiles.
 - [x] **2. Domain entities** — `Service`/`ServiceTranslation`, `Appointment`,
       `Document`, `AdminUser`, `SystemSetting`, `InternalNote` + Flyway `V1`–`V13`
