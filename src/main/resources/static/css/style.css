@@ -218,6 +218,14 @@ a:hover {
     border-bottom: 1px solid var(--brand-border);
 }
 
+/* Admin Profile page: section titles sit on the same light grey band as the service card titles
+   (darker grey in the admin dark theme, see below), replacing the old <hr/> separators. */
+.profile-section-title {
+    background-color: #efefef;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.4rem;
+}
+
 /* Services page: the "duration is an estimate" note above the cards, styled as a callout with
    the same burgundy top border as the cards and a warning icon. */
 .service-duration-note {
@@ -741,6 +749,10 @@ a:hover {
 
 [data-bs-theme="dark"] .timeline-hour-label {
     background-color: #333333;
+}
+
+[data-bs-theme="dark"] .profile-section-title {
+    background-color: #454545;
 }
 
 /* ==========================================================

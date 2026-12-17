@@ -134,6 +134,7 @@ public class ProfileController {
             log.debug("Change-password form has {} validation error(s)", bindingResult.getErrorCount());
             model.addAttribute("username", authentication.getName());
             model.addAttribute("fullName", profileService.getFullName(authentication.getName()));
+            model.addAttribute("openPasswordModal", true);
             return "admin/profile";
         }
         try {
@@ -143,7 +144,8 @@ public class ProfileController {
             log.debug("Could not change password for username={}: {}", authentication.getName(), e.getMessage());
             model.addAttribute("username", authentication.getName());
             model.addAttribute("fullName", profileService.getFullName(authentication.getName()));
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("passwordError", e.getMessage());
+            model.addAttribute("openPasswordModal", true);
             return "admin/profile";
         }
         redirectAttributes.addFlashAttribute("success", "Parolă actualizată cu succes.");

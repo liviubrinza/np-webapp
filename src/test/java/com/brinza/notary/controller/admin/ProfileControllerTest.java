@@ -74,6 +74,29 @@ class ProfileControllerTest {
     }
 
     @Test
+    void allSectionTitlesUseTheGreyTitleBand() throws Exception {
+        String html = mockMvc.perform(get("/admin/profile"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        for (String title : new String[]{"Profilul meu", "Temă", "Autentificare în doi pași"}) {
+            assertThat(html).containsPattern("class=\"[^\"]*profile-section-title[^\"]*\">" + title + "<");
+        }
+    }
+
+    @Test
+    void accountDetailsHaveUnwrappedLabelsAndRightAlignedValues() throws Exception {
+        when(profileService.getFullName("titi")).thenReturn("Titi Full Name");
+
+        mockMvc.perform(get("/admin/profile"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<dt class=\"col-6 text-nowrap\">Nume de utilizator</dt>")))
+                .andExpect(content().string(containsString("<dd class=\"col-6 text-end\">titi</dd>")))
+                .andExpect(content().string(containsString("<dt class=\"col-6 text-nowrap\">Nume complet</dt>")))
+                .andExpect(content().string(containsString("<dd class=\"col-6 text-end\">Titi Full Name</dd>")));
+    }
+
+    @Test
     void adminPageIsNoindexed() throws Exception {
         mockMvc.perform(get("/admin/profile"))
                 .andExpect(status().isOk())
@@ -87,7 +110,20 @@ class ProfileControllerTest {
                         .param("newPassword", "newpw123")
                         .param("confirmNewPassword", "newpw123"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("admin/profile"));
+                .andExpect(view().name("admin/profile"))
+                .andExpect(model().attribute("openPasswordModal", true))
+                .andExpect(content().string(containsString("data-open-on-load=\"true\"")));
+    }
+
+    @Test
+    void passwordFormLivesInAPopupOpenedByAButton() throws Exception {
+        mockMvc.perform(get("/admin/profile"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "class=\"btn btn-primary\" data-bs-toggle=\"modal\"\n                data-bs-target=\"#changePasswordModal\"")))
+                .andExpect(content().string(containsString("class=\"btn btn-primary\">Activează</a>")))
+                .andExpect(content().string(containsString("class=\"modal fade\" id=\"changePasswordModal\"")))
+                .andExpect(content().string(containsString("data-open-on-load=\"false\"")));
     }
 
     @Test
@@ -112,7 +148,10 @@ class ProfileControllerTest {
                         .param("confirmNewPassword", "newpw123"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/profile"))
-                .andExpect(model().attributeExists("error"));
+                .andExpect(model().attribute("passwordError", "Parola curenta este incorecta."))
+                .andExpect(model().attribute("openPasswordModal", true))
+                .andExpect(content().string(containsString("data-open-on-load=\"true\"")))
+                .andExpect(content().string(containsString("Parola curenta este incorecta.")));
     }
 
     @Test
