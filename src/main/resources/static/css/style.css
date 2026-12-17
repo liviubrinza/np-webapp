@@ -209,13 +209,44 @@ a:hover {
     border-top: 1px solid var(--brand-border);
 }
 
-/* Service cards (public Services page) carry the same hairline under the title as the one the
-   footer draws above the duration, so the card reads as three stacked bands. Scoped to its own
-   class rather than styling .card-header: the admin pages use card headers too and keep
-   Bootstrap's tinted cap. */
+/* Service cards (public Services page): the title band has a light grey fill so each entry's
+   title stands apart from its description and duration below. Scoped to its own class rather
+   than styling .card-header: the admin pages use card headers too and keep Bootstrap's tinted
+   cap. */
 .service-card-header {
-    background-color: transparent;
+    background-color: #efefef;
     border-bottom: 1px solid var(--brand-border);
+}
+
+/* Services page: the "duration is an estimate" note above the cards, styled as a callout with
+   the same burgundy top border as the cards and a warning icon. */
+.service-duration-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.85rem 1.1rem;
+    background-color: var(--brand-bg);
+    border: 1px solid var(--brand-border);
+    border-top: 3px solid var(--brand-primary);
+    border-radius: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--brand-text);
+}
+
+/* Label matches the service card titles (.card-title rendered at Bootstrap's .h5 size). */
+.service-duration-note strong {
+    font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+/* Sized to the label's line height so the icon lines up with it. */
+.service-duration-note-icon {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.1rem;
+    color: var(--brand-primary);
 }
 
 /* Forms */
