@@ -500,7 +500,7 @@ the initial default.
 Beyond spec: public-facing maintenance/notice banner, configured from a new
 **Notificare** tab on the Configurare page (`/admin/settings/notification`,
 own `admin/settings/notification.html`) — unlike **Sistem**/**Servicii**,
-this one tab is open to ADMIN as well as TECHNICIAN (`SecurityConfig`,
+this tab (like **Onorarii**, see Utilitare below) is open to ADMIN as well as TECHNICIAN (`SecurityConfig`,
 `settingsNav` fragment gates each tab's `<li>` individually via
 `sec:authorize`). Same `SystemSettings` cache/persist pattern as
 `mailEnabled`, extended with `notification.enabled`/`notification.message`/
@@ -613,11 +613,14 @@ TECHNICIAN, tabs via `utilitiesNav`):
     trusted only by the BNR client, on top of Java's default CAs; it's the root, not BNR's leaf, so
     BNR's renewals need nothing. Root valid until 2042-02-06. Reproduce locally with a copy of
     cacerts minus certSIGN passed as `-Djavax.net.ssl.trustStore`.
-- **Onorarii** — calculator built to the notary's 22-point spec (`NotaryFeeService`), configured
-  entirely from a "Configurare valori" Bootstrap pop-up at the bottom of the tab
-  (`FeeConfigurationService`, saves via `FeeConfigurationAdminController` under
-  `/admin/utilities/fees/config/**`, which redirect back with `?config=<tab>` so the pop-up
-  reopens; rejected forms are flashed back). Data:
+- **Onorarii** — calculator built to the notary's 22-point spec (`NotaryFeeService`). Its values
+  are configured in **Configurare > Onorarii** (`/admin/settings/fees`, `admin/settings/fees.html`,
+  tab right after Notificare, ADMIN + TECHNICIAN via an exact-match `SecurityConfig` rule ahead of
+  the TECHNICIAN-only `/admin/settings/**`), with four sub-tabs: Tipuri de acte, Acte cu onorariu
+  fix, TVA, Impozit și OCPI (`FeeConfigurationService`, `FeeConfigurationAdminController`; saves
+  redirect back with `?tab=<sub-tab>&actTypeId=…`, rejected forms are flashed back). This moved
+  there from a "Configurare valori" pop-up on the calculator tab, on request. The add/remove-row
+  script both pages share is `static/js/dynamic-rows.js`. Data:
   `act_types` (coefficient + per-act flags for where it applies — fee/tax/OCPI — transfer tax,
   kinship exemption, OCPI, legal-reduction %), dated `fee_grids` + `fee_grid_brackets`,
   `act_type_extra_fees` (with payer), `fixed_fee_acts`, dated `vat_rates`, and `fees.*`

@@ -80,14 +80,49 @@ class SecurityAccessWorkflowTest {
                 .andExpect(status().isOk());
     }
 
-    // The Configurare page's Notificare tab is the one part of /admin/settings/** open to
-    // ADMIN too - everything else under that prefix (Sistem, Servicii) stays TECHNICIAN-only,
-    // covered by the two tests above.
+    // The Configurare page's Notificare and Onorarii tabs are the parts of /admin/settings/** open
+    // to ADMIN too - everything else under that prefix (Sistem, Servicii) stays TECHNICIAN-only,
+    // covered by the two tests above and the Sistem one below.
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminRoleCanAccessNotificationSettingsPage() throws Exception {
         mockMvc.perform(get("/admin/settings/notification"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminRoleCanAccessAndSaveFeeSettings() throws Exception {
+        mockMvc.perform(get("/admin/settings/fees"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/admin/settings/fees/vat").with(csrf())
+                        .param("rates[0].effectiveFrom", "2025-08-01").param("rates[0].ratePercent", "21"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/settings/fees?tab=vat"));
+    }
+
+    @Test
+    @WithMockUser(roles = "TECHNICIAN")
+    void technicianRoleCanAccessFeeSettings() throws Exception {
+        mockMvc.perform(get("/admin/settings/fees"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminRoleStillGetsForbiddenOnSystemSettings() throws Exception {
+        mockMvc.perform(get("/admin/settings"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void settingsTabsShowOnorariiNextToNotificare() throws Exception {
+        String html = mockMvc.perform(get("/admin/settings/fees")).andReturn().getResponse().getContentAsString();
+
+        assertThat(html.indexOf(">Notificare</a>")).isPositive();
+        assertThat(html.indexOf(">Onorarii</a>")).isGreaterThan(html.indexOf(">Notificare</a>"));
+        assertThat(html).doesNotContain(">Sistem</a>");
     }
 
     @Test

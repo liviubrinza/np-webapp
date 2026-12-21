@@ -27,7 +27,7 @@ import java.util.Map;
  * Creates the Onorarii calculator's initial configuration from {@code fee-schedule.yml}, create-
  * missing-only: scalar settings by key, act types and fixed-fee acts by name (a new act type gets
  * its grids and extra fees with it), and the VAT history only while that table is empty. Never
- * overwrites anything - the Configurare valori pop-up is the live source of truth.
+ * overwrites anything - the Configurare &gt; Onorarii page is the live source of truth.
  */
 @Component
 public class FeeScheduleSeeder implements CommandLineRunner {

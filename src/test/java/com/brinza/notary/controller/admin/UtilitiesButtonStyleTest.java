@@ -12,19 +12,18 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every button on the Utilitare tabs, including the row templates fees.html clones in JavaScript,
- * uses the burgundy {@code btn-primary} style. The pop-up's "×" ({@code btn-close}) is an icon,
- * not a styled button, so it's the one exception.
+ * Every button on the Utilitare tabs and on Configurare &gt; Onorarii (moved there from Utilitare),
+ * including the row templates cloned in JavaScript, uses the burgundy {@code btn-primary} style.
  */
 class UtilitiesButtonStyleTest {
 
-    private static final Path UTILITIES = Path.of("src/main/resources/templates/admin/utilities");
-    private static final Pattern BUTTON_VARIANT = Pattern.compile("\\bbtn-(?!sm\\b|lg\\b|close\\b)[a-z-]+");
+    private static final Path ADMIN_TEMPLATES = Path.of("src/main/resources/templates/admin");
+    private static final Pattern BUTTON_VARIANT = Pattern.compile("\\bbtn-(?!sm\\b|lg\\b)[a-z-]+");
 
     @Test
     void everyUtilitiesButtonIsPrimary() throws IOException {
-        for (String template : List.of("exchange-rates.html", "fees.html")) {
-            Matcher matcher = BUTTON_VARIANT.matcher(Files.readString(UTILITIES.resolve(template)));
+        for (String template : List.of("utilities/exchange-rates.html", "utilities/fees.html", "settings/fees.html")) {
+            Matcher matcher = BUTTON_VARIANT.matcher(Files.readString(ADMIN_TEMPLATES.resolve(template)));
             int buttons = 0;
             while (matcher.find()) {
                 assertThat(matcher.group()).as(template).isEqualTo("btn-primary");

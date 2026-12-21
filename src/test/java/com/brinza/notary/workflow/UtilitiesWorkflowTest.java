@@ -106,12 +106,12 @@ class UtilitiesWorkflowTest {
         ActType antecontract = seeded("Antecontract");
         assertThat(antecontract.getArchivingFee()).isEqualByComparingTo("0");
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}", antecontract.getId()).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}", antecontract.getId()).with(csrf())
                         .param("name", "Antecontract").param("coefficientPercent", "100").param("coefficientOnFee", "true")
                         .param("legalReductionPercent", "0").param("archivingFee", "-1"))
                 .andExpect(flash().attribute("error", Matchers.containsString("arhivare")));
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}", antecontract.getId()).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}", antecontract.getId()).with(csrf())
                         .param("name", "Antecontract").param("coefficientPercent", "100").param("coefficientOnFee", "true")
                         .param("legalReductionPercent", "0").param("archivingFee", "30"))
                 .andExpect(flash().attributeExists("success"));
@@ -123,13 +123,13 @@ class UtilitiesWorkflowTest {
         ActType sale = seeded("Vânzare");
         Long gridId = sale.getGrids().getFirst().getId();
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
                         .param("effectiveFrom", "2024-01-26").param("minimumFee", "230")
                         .param("brackets[0].lowerBound", "0").param("brackets[0].upperBound", "20000")
                         .param("brackets[0].fixedAmount", "0").param("brackets[0].percentage", "2.2")
                         .param("brackets[1].lowerBound", "20001")
                         .param("brackets[1].fixedAmount", "440").param("brackets[1].percentage", "1.9"))
-                .andExpect(redirectedUrl("/admin/utilities/fees?actTypeId=" + sale.getId() + "&config=acts"))
+                .andExpect(redirectedUrl("/admin/settings/fees?actTypeId=" + sale.getId() + "&tab=acts"))
                 .andExpect(flash().attribute("error", Matchers.containsString("nu este continuă")));
     }
 
@@ -138,7 +138,7 @@ class UtilitiesWorkflowTest {
         ActType sale = seeded("Vânzare");
         Long gridId = sale.getGrids().getFirst().getId();
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
                         .param("effectiveFrom", "2024-01-26").param("minimumFee", "100")
                         .param("brackets[0].lowerBound", "0").param("brackets[0].upperBound", "1000")
                         .param("brackets[0].fixedAmount", "0").param("brackets[0].percentage", "1")
@@ -154,10 +154,10 @@ class UtilitiesWorkflowTest {
 
     @Test
     void editedVatHistoryAppliesByActDate() throws Exception {
-        mockMvc.perform(post("/admin/utilities/fees/config/vat").with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/vat").with(csrf())
                         .param("rates[0].effectiveFrom", "2017-01-01").param("rates[0].ratePercent", "19")
                         .param("rates[1].effectiveFrom", "2026-12-01").param("rates[1].ratePercent", "25"))
-                .andExpect(redirectedUrl("/admin/utilities/fees?config=vat"));
+                .andExpect(redirectedUrl("/admin/settings/fees?tab=vat"));
 
         mockMvc.perform(saleOf("250000"))
                 .andExpect(content().string(Matchers.containsString("TVA (25%)")))

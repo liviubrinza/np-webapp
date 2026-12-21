@@ -77,6 +77,10 @@
         <a class="nav-link" th:classappend="${active == 'notification'} ? 'active'"
            th:href="@{/admin/settings/notification}">Notificare</a>
     </li>
+    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
+        <a class="nav-link" th:classappend="${active == 'fees'} ? 'active'"
+           th:href="@{/admin/settings/fees}">Onorarii</a>
+    </li>
     <li class="nav-item" sec:authorize="hasRole('TECHNICIAN')">
         <a class="nav-link" th:classappend="${active == 'system'} ? 'active'"
            th:href="@{/admin/settings}">Sistem</a>

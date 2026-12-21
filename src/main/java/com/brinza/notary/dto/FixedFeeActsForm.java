@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Configurare valori &gt; Acte cu onorariu fix: the whole table, saved at once. */
+/** Configurare &gt; Onorarii &gt; Acte cu onorariu fix: the whole table, saved at once. */
 public class FixedFeeActsForm {
 
     private List<Row> acts = new ArrayList<>();

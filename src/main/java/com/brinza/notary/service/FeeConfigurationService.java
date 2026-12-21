@@ -36,7 +36,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Configurare valori (Utilitare &gt; Onorarii): act types with their dated grids and extra fees,
+ * Configurare &gt; Onorarii (values for the Utilitare &gt; Onorarii calculator): act types with their dated grids and extra fees,
  * fixed-fee acts, the VAT history and the transfer-tax/OCPI rates. Everything the calculator uses
  * is edited here rather than hard-coded, since the official grids and rates change. Validation
  * failures are {@link IllegalArgumentException}s carrying a user-facing (Romanian) message.
