@@ -81,6 +81,10 @@
         <a class="nav-link" th:classappend="${active == 'fees'} ? 'active'"
            th:href="@{/admin/settings/fees}">Onorarii</a>
     </li>
+    <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
+        <a class="nav-link" th:classappend="${active == 'authentic-numbers'} ? 'active'"
+           th:href="@{/admin/settings/authentic-numbers}">Autentice</a>
+    </li>
     <li class="nav-item" sec:authorize="hasRole('TECHNICIAN')">
         <a class="nav-link" th:classappend="${active == 'system'} ? 'active'"
            th:href="@{/admin/settings}">Sistem</a>
@@ -118,6 +122,10 @@
     <li class="nav-item">
         <a class="nav-link" th:classappend="${active == 'fees'} ? 'active'"
            th:href="@{/admin/utilities/fees}">Onorarii</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${active == 'authentic-numbers'} ? 'active'"
+           th:href="@{/admin/utilities/authentic-numbers}">Număr autentic</a>
     </li>
 </ul>
 

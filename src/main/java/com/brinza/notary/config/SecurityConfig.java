@@ -95,9 +95,10 @@ public class SecurityConfig {
                         // (traffic/activity/logs) stays TECHNICIAN-only.
                         .requestMatchers("/admin/statistics").hasAnyRole("ADMIN", "TECHNICIAN")
                         // Same exact-match-before-wildcard pattern as the statistics rule above: the
-                        // Configurare page's Notificare and Onorarii tabs are open to both roles, but
-                        // every other /admin/settings/** endpoint (Sistem, Servicii) stays TECHNICIAN-only.
-                        .requestMatchers("/admin/settings/notification", "/admin/settings/fees", "/admin/settings/fees/**")
+                        // Configurare page's Notificare, Onorarii and Autentice tabs are open to both roles,
+                        // but every other /admin/settings/** endpoint (Sistem, Servicii) stays TECHNICIAN-only.
+                        .requestMatchers("/admin/settings/notification", "/admin/settings/fees", "/admin/settings/fees/**",
+                                "/admin/settings/authentic-numbers", "/admin/settings/authentic-numbers/**")
                         .hasAnyRole("ADMIN", "TECHNICIAN")
                         .requestMatchers("/admin/utilities/**").hasAnyRole("ADMIN", "TECHNICIAN", "UTILIZATOR")
                         .requestMatchers("/admin/statistics/**", "/admin/users/**", "/admin/settings/**").hasRole("TECHNICIAN")

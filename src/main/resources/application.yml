@@ -38,6 +38,8 @@ app:
   base-url: "https://example.com"
   storage:
     documents-dir: ./persistent
+    # Utilitare > Număr autentic: one folder per year, one .txt per document type (holds client CNPs).
+    authentic-numbers-dir: ./data/numere_autentice
   logging:
     dir: ./logs
   mail:
@@ -115,6 +117,7 @@ spring:
 app:
   storage:
     documents-dir: ${STORAGE_DOCUMENTS_DIR:/data/persistent}
+    authentic-numbers-dir: ${STORAGE_AUTHENTIC_NUMBERS_DIR:/data/numere_autentice}
   logging:
     dir: ${LOGGING_DIR:/data/logs}
   mail:

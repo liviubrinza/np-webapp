@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org" th:data-bs-theme="${adminTheme}">
+<head th:replace="~{admin/fragments :: head('Configurare', ~{})}"></head>
+<body>
+
+<nav th:replace="~{admin/fragments :: navbar}"></nav>
+
+<main class="container my-4" style="max-width: 720px;">
+    <h1 class="h3 mb-4">Configurare</h1>
+
+    <div th:replace="~{admin/fragments :: settingsNav('authentic-numbers')}"></div>
+
+    <div th:replace="~{admin/fragments :: flashAlerts}"></div>
+
+    <div class="card">
+        <div class="card-header">Tipuri de documente pentru numere autentice</div>
+        <div class="card-body">
+            <p class="text-muted">
+                Fiecare tip de document are propriul contor în Utilitare &gt; Număr autentic și propriul fișier
+                <code>.txt</code> în dosarul anului curent.
+            </p>
+            <table class="table align-middle mb-4">
+                <thead>
+                <tr>
+                    <th>Tipul documentului</th>
+                    <th class="text-end">Acțiuni</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="type : ${documentTypes}">
+                    <td>
+                        <form th:action="@{/admin/settings/authentic-numbers/{id}(id=${type.id})}" method="post"
+                              class="d-flex gap-2 mb-0" th:id="'rename-' + ${type.id}">
+                            <input type="text" class="form-control form-control-sm" name="name" maxlength="100"
+                                   required th:value="${type.name}" aria-label="Tipul documentului"/>
+                        </form>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button type="submit" class="btn btn-primary btn-sm" th:form="'rename-' + ${type.id}">Salvează</button>
+                        <form th:action="@{/admin/settings/authentic-numbers/{id}/delete(id=${type.id})}" method="post"
+                              class="d-inline mb-0"
+                              onsubmit="return confirm('Ștergeți acest tip de document?');">
+                            <button type="submit" class="btn btn-primary btn-sm">Șterge</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${documentTypes.isEmpty()}">
+                    <td colspan="2" class="text-muted text-center py-4">Nu există tipuri de documente.</td>
+                </tr>
+                </tbody>
+            </table>
+
+            <h2 class="h6 text-uppercase text-muted mb-3">Adaugă tip de document</h2>
+            <form th:action="@{/admin/settings/authentic-numbers}" method="post" class="d-flex gap-2 mb-0">
+                <input type="text" class="form-control" name="name" maxlength="100" required
+                       placeholder="Ex: Procură" aria-label="Tipul documentului nou"/>
+                <button type="submit" class="btn btn-primary text-nowrap">Adaugă</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>
