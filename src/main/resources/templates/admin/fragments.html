@@ -32,7 +32,7 @@
                             th:if="${hasPendingAppointments}" class="ms-1 fw-bold pending-badge"
                             title="Există programări în așteptare">!</span></a>
                 </li>
-                <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
+                <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN', 'UTILIZATOR')">
                     <a class="nav-link" th:href="@{/admin/utilities}">Utilitare</a>
                 </li>
                 <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">

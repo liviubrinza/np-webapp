@@ -32,6 +32,7 @@
                         <span th:switch="${a.role().name()}">
                             <span th:case="'ADMIN'" class="badge bg-secondary">ADMIN</span>
                             <span th:case="'TECHNICIAN'" class="badge bg-primary">TECHNICIAN</span>
+                            <span th:case="'UTILIZATOR'" class="badge bg-info text-dark">UTILIZATOR</span>
                             <span th:case="*" th:text="${a.role()}"></span>
                         </span>
                     </td>

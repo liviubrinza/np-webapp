@@ -29,6 +29,7 @@
             <select th:field="*{role}" class="form-select">
                 <option value="ADMIN">ADMIN</option>
                 <option value="TECHNICIAN">TECHNICIAN</option>
+                <option value="UTILIZATOR">UTILIZATOR</option>
             </select>
             <div class="text-danger small" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></div>
         </div>

@@ -301,7 +301,13 @@ below was added on top of the original numbered plan.
       `AdminUser` (**default `admin`/`admin` — change before real
       deployment**, via `admin-users.yml`/`AdminUserSeeder`, create-missing-only).
       Extended well beyond original scope:
-      - `AdminRole`; admin user management screen (`AdminUserAdminController`,
+      - `AdminRole` — three roles (stored by name, no migration needed to add one):
+        `TECHNICIAN` (everything), `ADMIN` (all but the TECHNICIAN-only Utilizatori Admin,
+        Configurare > Sistem/Servicii and Statistici > Trafic/Activitate/Loguri), and
+        `UTILIZATOR` (day-to-day staff: Calendar, Programări, Utilitare and their own Profil
+        only — Configurare and Statistici are hidden in the navbar *and* 403 in `SecurityConfig`;
+        `UtilizatorRoleWorkflowTest`). Every role lands on the Calendar after login.
+      - Admin user management screen (`AdminUserAdminController`,
         CRUD + change-password, `AdminUserManagementService`); session
         tracking (`AdminSessionListener`/`AdminSessionRegistry`); last-login
         tracking (`AdminLoginTracker`); correlation-ID filters
@@ -597,7 +603,7 @@ time step blocks replay; wrong codes feed `LoginAttemptService`'s lockout.
   re-entering the password would reset the failure count between wrong codes (unlimited
   guesses) and log a login that never completed. The filter publishes its own success event
   once the code is accepted.
-- Lost phone: TECHNICIAN can disable an ADMIN's TOTP (`POST /admin/users/{id}/totp/disable`);
+- Lost phone: TECHNICIAN can disable an ADMIN's or UTILIZATOR's TOTP (`POST /admin/users/{id}/totp/disable`);
   deliberately not for TECHNICIAN accounts — those are reset in the DB (README).
 - Tests: `TotpLoginWorkflowTest` (non-`@Transactional`, like
   `LoginAttemptServicePersistenceTest`), `TotpTest`, `TotpServiceTest`, `TotpSecretCipherTest`.
