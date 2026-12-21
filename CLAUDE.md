@@ -160,7 +160,7 @@ DB only stores metadata and the relative path.
   page: `layout/fragments` (`head`, `navbar`, `notificationBanner`,
   `bootstrapJs`, `footer`) for public pages, `admin/fragments` (`head`,
   `navbar`, `flashAlerts` for the `success`/`error` flash pair, `settingsNav`,
-  `statisticsNav`, `appointmentsTable`, `appointmentsTimeline`) for admin ones.
+  `statisticsNav`, `utilitiesNav`, `appointmentsTable`, `appointmentsTimeline`) for admin ones.
   Both `head(...)` fragments take an `extraHead` fragment argument — pass `~{}`
   when a page has nothing extra, never `null`
 - Date pickers (public and admin alike) are configured in exactly one place:
@@ -194,6 +194,13 @@ DB only stores metadata and the relative path.
   (`StaticAssetVersioningTest`)
 - Flyway migrations run automatically on startup — these define table structure
   only (`db/migration/*.sql`); no seed data lives in SQL anymore
+- All migrations were consolidated into a single `V1__init.sql` on 2026-12-21, before any
+  real database existed (the former V1–V22, incl. the Java migrations V11/V16, are in git
+  history). Every later schema change is a **new** `V2__…`, `V3__…` file — never edit an
+  applied migration. A dev H2 database created before the consolidation can't start any
+  more (Flyway rejects history for missing migrations): delete `data/np-webapp.*` and the
+  seeders rebuild it. Run `mvn clean` after deleting a migration file, or the stale copy in
+  `target/classes` still gets applied
 - Reference/seed data lives in YAML files under `src/main/resources/`
   (`services.yml`, `admin-users.yml`), loaded by `CommandLineRunner`s
   (`ServiceSeeder`, `AdminUserSeeder`) after Flyway completes. `ServiceSeeder`
@@ -251,13 +258,13 @@ below was added on top of the original numbered plan.
 - [x] **1. Scaffold** — Spring Boot 4.2.0 (upgraded from 4.1.0 on 2026-12-17), Java 25, Maven. `application.yml`
       with `h2` (default) and `docker` profiles.
 - [x] **2. Domain entities** — `Service`/`ServiceTranslation`, `Appointment`,
-      `Document`, `AdminUser`, `SystemSetting`, `InternalNote` + Flyway `V1`–`V13`
-      (plus Java-based `V11__AddAppointmentEndedAt.java`). Gotcha: `Service`
+      `Document`, `AdminUser`, `SystemSetting`, `InternalNote` + Flyway (now one consolidated
+      `V1__init.sql`, see Build & Run). Gotcha: `Service`
       business-logic classes must fully-qualify
       `@org.springframework.stereotype.Service` to avoid a same-name import
       clash — see `ServiceCatalogService`.
       - Naming, deliberately not uniform: `Appointment.requestedFor` (column
-        `requested_for`, renamed from `requested_at` by `V17`) is the slot the
+        `requested_for`, formerly `requested_at`) is the slot the
         appointment is *for*, as opposed to `createdAt` (when the booking was
         made, shown as "Trimisă la"). The DTOs and admin templates follow the
         entity. `BookingRequest.requestedAt` keeps the old name on purpose — it
@@ -293,7 +300,7 @@ below was added on top of the original numbered plan.
         N failed logins for M minutes, both runtime-editable by TECHNICIAN
         users (Configurare > Sistem, `SystemSettings`, defaults 5/15, same
         pattern as the mail-enabled toggle). A tripped lock persists on the
-        `AdminUser` row (`is_locked`/`lock_until`, `V15` migration), surviving
+        `AdminUser` row (`is_locked`/`lock_until` columns), surviving
         restarts, and self-clears once `lockUntil` passes
         (`AdminUserDetailsService`). Only a *tripped* lock persists — the
         in-progress failure count is in-memory only and resets on restart
@@ -307,8 +314,7 @@ below was added on top of the original numbered plan.
       - `AdminUser.fullName` is editable via the edit form but only ever
         shown on a read-only detail page (`GET /admin/users/{id}`); the list
         page no longer has an Editează action, only Detalii → edit link.
-        Schema change was drop-and-recreate (`V14`), not `ALTER TABLE` (no
-        real prod data yet). Detail page shows Activ/Blocat + `lockUntil`;
+        Detail page shows Activ/Blocat + `lockUntil`;
         TECHNICIAN can force-unlock (`POST /admin/users/{id}/unlock`) which
         clears both the persisted lock and the in-memory attempt counter,
         allowing immediate login.
@@ -324,9 +330,9 @@ below was added on top of the original numbered plan.
         put `@Transactional` on the externally-invoked entry point, not a
         helper it calls internally.
 - [x] **8. Admin appointment dashboard** — list/filter by status + date
-      range, detail view, status change, internal notes with history (`V8`).
-      `internal_notes` is deliberately separate from the client's own
-      booking `notes` (`V4`) so staff edits never clobber the client's
+      range, detail view, status change, internal notes with history
+      (`appointment_internal_notes`), deliberately separate from the client's own
+      booking `notes` so staff edits never clobber the client's
       message. Also gained a calendar view (`CalendarAdminController`), not
       in the original spec.
       - Navbar "Programări" badge (yellow `!`) shows whenever ≥1 `PENDING`
@@ -394,16 +400,15 @@ below was added on top of the original numbered plan.
         (`"admin/fragments :: appointmentsTimeline(appointments=...)"`) or
         Thymeleaf rejects it as a "synthetic"/positional parameter.
       - Client-name search is accent-insensitive both ways ("Molnar" finds
-        "Molnár" and vice versa): `appointments.client_name_normalized` (Java
-        migration `V16`) holds an accent-folded, lower-cased copy written by
+        "Molnár" and vice versa): `appointments.client_name_normalized` holds an accent-folded, lower-cased copy written by
         `Appointment.setClientName`, and `SearchTextNormalizer` folds the
         search term the same way before the JPQL `LIKE`. Done in Java, not
         via PostgreSQL's `unaccent()`, so H2 and Postgres behave identically;
         `SearchTextNormalizer` also expands the letters NFD can't decompose
-        (ø→o, æ→ae, ß→ss…). Phone/email are still matched as typed. Gotcha:
-        the `@DataJpaTest` repository slices must `@Import` every Java
-        migration class (Flyway doesn't see the `@Component` otherwise), so
-        `V16` had to be added next to `V11` in all five of them.
+        (ø→o, æ→ae, ß→ss…). Phone/email are still matched as typed. Gotcha
+        (applies again if a Java-based Flyway migration is ever added): the
+        `@DataJpaTest` repository slices must `@Import` it, since their
+        restricted scan misses the `@Component` and Flyway silently skips it.
       - List page's status filter is a multi-select checkbox dropdown (not a
         single `<select>`); "Toate" is mutually exclusive with individual
         statuses via plain JS and isn't itself submitted — no `status`
@@ -552,8 +557,8 @@ a `data-locale` attribute on the script tag, so no page wires that up either.
 file can't go stale in a browser. Tests: `SharedDatePickerConfigurationTest`.
 
 Beyond spec: per-user admin theme (light/dark), picked on the Profile page
-(`POST /admin/profile/theme`) and persisted on `AdminUser.theme` (`V18`,
-default `LIGHT`). Deliberately one set of templates, not per-theme template
+(`POST /admin/profile/theme`) and persisted on `AdminUser.theme` (default
+`LIGHT`). Deliberately one set of templates, not per-theme template
 folders (that was the original ask; rejected to avoid maintaining every admin
 page twice): `AdminGlobalModelAttributes` exposes `adminTheme` and every admin
 page's `<html>` carries `th:data-bs-theme="${adminTheme}"`, which switches
@@ -565,7 +570,7 @@ chart switches its text colours, when the theme is dark. Tests:
 
 Beyond spec: opt-in TOTP two-factor login per admin user (Profile page: enable via QR
 code + confirming code, disable with a valid code), built on Spring Security 7's MFA support
-rather than a hand-rolled partial-login state. A user with `totp_enabled` (`V19`) gets a
+rather than a hand-rolled partial-login state. A user with `totp_enabled` gets a
 `TOTP_REQUIRED` marker authority from `AdminUserDetailsService`; `SecurityConfig`'s
 `AuthorizationManagerFactory` (`multiFactor().requireFactors("FACTOR_TOTP").when(marker)`)
 then adds the factor to every role/`authenticated()` rule (`permitAll` isn't wrapped, which is
@@ -586,6 +591,55 @@ time step blocks replay; wrong codes feed `LoginAttemptService`'s lockout.
   deliberately not for TECHNICIAN accounts — those are reset in the DB (README).
 - Tests: `TotpLoginWorkflowTest` (non-`@Transactional`, like
   `LoginAttemptServicePersistenceTest`), `TotpTest`, `TotpServiceTest`, `TotpSecretCipherTest`.
+
+Admin navbar order (by request): Calendar, Programări, Utilitare, Configurare, Statistici, then
+the TECHNICIAN-only Utilizatori Admin. Every login (password or TOTP) lands on `/admin`, which
+redirects to the calendar for all roles (`AdminHomeController`; `AdminNavbarOrderWorkflowTest`).
+
+Beyond spec: **Utilitare** admin page (`UtilitiesAdminController`, `/admin/utilities/**`, ADMIN +
+TECHNICIAN, tabs via `utilitiesNav`):
+- **Curs valutar** — EUR/USD/HUF reference rates from BNR's XML feed
+  `https://curs.bnr.ro/nbrfxrates.xml` (`ExchangeRateService`; a successful fetch is cached in
+  memory for 1 hour, failures aren't cached; "Actualizează" button →
+  `POST /admin/utilities/exchange-rates/refresh` bypasses the cache, and a failed refresh keeps
+  the previously cached rates; second outbound HTTP dependency, see README).
+  In-page "Sumă"/"Sumă în RON" converter columns (plain JS, no submit). Gotcha: the long-documented
+  `www.bnr.ro/nbrfxrates.xml` now 302-redirects to the HTML homepage. HUF is quoted per 100
+  (`multiplier` attribute), shown as "100 HUF". Parser refuses DOCTYPEs (XXE).
+- **Onorarii** — calculator built to the notary's 22-point spec (`NotaryFeeService`), configured
+  entirely from a "Configurare valori" Bootstrap pop-up at the bottom of the tab
+  (`FeeConfigurationService`, saves via `FeeConfigurationAdminController` under
+  `/admin/utilities/fees/config/**`, which redirect back with `?config=<tab>` so the pop-up
+  reopens; rejected forms are flashed back). Data:
+  `act_types` (coefficient + per-act flags for where it applies — fee/tax/OCPI — transfer tax,
+  kinship exemption, OCPI, legal-reduction %), dated `fee_grids` + `fee_grid_brackets`,
+  `act_type_extra_fees` (with payer), `fixed_fee_acts`, dated `vat_rates`, and `fees.*`
+  `system_settings` rows (transfer-tax rates/threshold years, OCPI % for PF/PJ). Seeded
+  create-missing-only from `fee-schedule.yml` (`FeeScheduleSeeder`) — **placeholder values**:
+  every act type starts with the OMJ 177/C/2024 sale grid; fixed-fee amounts are illustrative.
+  Rules agreed with the notary:
+  - Base = max(declared price, expertise); the act type's coefficient applies only where ticked.
+  - Brackets cover (lower, upper], first starts at 0, next lower = previous upper, last is
+    open-ended; saving checks continuity/overlap and *warns* (non-blocking) when a fixed amount
+    differs from the fee at the end of the previous bracket — the official grid itself does
+    at 100.000 (1.705 vs 1.730), so fixed amounts are stored, never derived.
+  - Grid fee (with minimum) is the legal floor: the only manual adjustment is a markup ≥ 0; a
+    legal reduction is a per-act-type % ticked in the calculator (may go below the grid fee).
+  - Per-act-type "tarif administrare și arhivare" (`archiving_fee`) is added after the
+    reduction/markup and bears VAT: VAT = rate × (net fee + archiving). Seeded 45 lei (as on
+    notari.pro) except Antecontract; fixed-fee acts have none.
+  - Cross-checked against notari.pro's calculator JavaScript (Dec 2026): same grid, OCPI and tax
+    formulas. Known, deliberate differences: we round to 2 decimals (they round to whole lei);
+    exactly 100.000 lei falls in the 1.5% bracket per the OMJ wording (they use the next one);
+    minimum fee 230 lei (their code uses 150, their own page text says 230).
+  - Grid and VAT rate are the ones valid on the act date. Transfer tax per acquired share
+    (% + acquisition date, must total 100%): held ≤ N years → short rate, else long rate;
+    none for a legal-entity seller or a kinship-exempt act.
+  - BigDecimal throughout, every shown amount rounded half-up to 2 decimals, totals = sum of
+    shown amounts.
+- Tests: `ExchangeRateServiceTest`, `NotaryFeeServiceTest` (every bracket boundary + minimum),
+  `FeeConfigurationServiceTest`, `UtilitiesAdminControllerTest`, `UtilitiesWorkflowTest`,
+  `UtilitiesButtonStyleTest` (every Utilitare button is `btn-primary`).
 
 Not started:
 

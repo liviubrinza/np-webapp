@@ -96,6 +96,7 @@ public class SecurityConfig {
                         // Configurare page's Notificare tab is open to both roles, but every other
                         // /admin/settings/** endpoint (Sistem, Servicii) stays TECHNICIAN-only.
                         .requestMatchers("/admin/settings/notification").hasAnyRole("ADMIN", "TECHNICIAN")
+                        .requestMatchers("/admin/utilities/**").hasAnyRole("ADMIN", "TECHNICIAN")
                         .requestMatchers("/admin/statistics/**", "/admin/users/**", "/admin/settings/**").hasRole("TECHNICIAN")
                         .requestMatchers("/admin/**").authenticated()
                         .anyRequest().permitAll()

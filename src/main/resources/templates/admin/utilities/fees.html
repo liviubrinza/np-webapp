@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org" th:data-bs-theme="${adminTheme}">
+<head th:replace="~{admin/fragments :: head('Utilitare', ~{fragments/datepicker :: styles})}"></head>
+<body>
+
+<nav th:replace="~{admin/fragments :: navbar}"></nav>
+
+<main class="container my-4" style="max-width: 1000px;">
+    <h1 class="h3 mb-4">Utilitare</h1>
+
+    <div th:replace="~{admin/fragments :: utilitiesNav('fees')}"></div>
+
+    <th:block th:if="${configTab == null}">
+        <div th:replace="~{admin/fragments :: flashAlerts}"></div>
+    </th:block>
+
+    <div class="card">
+        <div class="card-header">Calculator onorarii</div>
+        <div class="card-body">
+            <p class="form-text mt-0">Toate valorile se introduc și se afișează în lei (RON).</p>
+            <form th:action="@{/admin/utilities/fees}" method="get" th:object="${calc}" id="feeCalculatorForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="act" class="form-label">Tipul actului</label>
+                        <select class="form-select" id="act" name="act" required>
+                            <option value="" th:selected="${calc.act == null}">— alegeți —</option>
+                            <optgroup label="Acte cu onorariu pe grilă">
+                                <option th:each="t : ${actTypes}" th:value="'act-' + ${t.id}" th:text="${t.name}"
+                                        th:selected="${calc.act == 'act-' + t.id}" data-kind="grid"
+                                        th:data-transfer-tax="${t.transferTaxApplicable}"
+                                        th:data-kinship="${t.kinshipExemptionAllowed}"
+                                        th:data-legal-reduction="${#strings.replace(t.legalReductionPercent.stripTrailingZeros().toPlainString(), '.', ',')}"></option>
+                            </optgroup>
+                            <optgroup label="Acte cu onorariu fix">
+                                <option th:each="f : ${fixedFeeActs}" th:value="'fixed-' + ${f.id}" th:text="${f.name}"
+                                        th:selected="${calc.act == 'fixed-' + f.id}" data-kind="fixed"></option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="actDate" class="form-label">Data actului</label>
+                        <input type="text" class="form-control js-date" id="actDate" name="actDate" required
+                               th:value="${calc.actDate}"/>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="markupPercent" class="form-label">Majorare (%)</label>
+                        <input type="number" class="form-control" id="markupPercent" name="markupPercent" min="0"
+                               step="any" th:value="${calc.markupPercent}" placeholder="0"/>
+                    </div>
+
+                    <div class="col-md-6 js-grid-only">
+                        <label for="declaredPrice" class="form-label">Preț declarat (lei)</label>
+                        <input type="number" class="form-control" id="declaredPrice" name="declaredPrice" min="0.01"
+                               step="0.01" th:value="${calc.declaredPrice}"/>
+                    </div>
+                    <div class="col-md-6 js-grid-only">
+                        <label for="expertiseValue" class="form-label">Valoare expertiză Camera Notarilor (lei, opțional)</label>
+                        <input type="number" class="form-control" id="expertiseValue" name="expertiseValue" min="0"
+                               step="0.01" th:value="${calc.expertiseValue}"/>
+                    </div>
+
+                    <div class="col-md-6 js-grid-only">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="buyerLegalEntity" name="buyerLegalEntity"
+                                   value="true" th:checked="${calc.buyerLegalEntity}"/>
+                            <label class="form-check-label" for="buyerLegalEntity">Cumpărătorul este persoană juridică</label>
+                        </div>
+                        <div class="form-check js-legal-reduction-only">
+                            <input class="form-check-input" type="checkbox" id="applyLegalReduction" name="applyLegalReduction"
+                                   value="true" th:checked="${calc.applyLegalReduction}"/>
+                            <label class="form-check-label" for="applyLegalReduction">
+                                Aplică reducerea prevăzută de lege (<span id="legalReductionPercent"></span>%)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 js-tax-only">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sellerLegalEntity" name="sellerLegalEntity"
+                                   value="true" th:checked="${calc.sellerLegalEntity}"/>
+                            <label class="form-check-label" for="sellerLegalEntity">Vânzătorul este persoană juridică</label>
+                        </div>
+                        <div class="form-check js-kinship-only">
+                            <input class="form-check-input" type="checkbox" id="kinshipExemption" name="kinshipExemption"
+                                   value="true" th:checked="${calc.kinshipExemption}"/>
+                            <label class="form-check-label" for="kinshipExemption">
+                                Între soți sau rude până la gradul al III-lea inclusiv
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="col-12 js-tax-only">
+                        <h2 class="h6 text-uppercase text-muted mt-2 mb-2">Cote-părți dobândite de vânzător</h2>
+                        <table class="table table-sm align-middle mb-2" id="sharesTable"
+                               th:data-next-index="${calc.shares.size()}">
+                            <thead>
+                            <tr>
+                                <th>Cotă (%)</th>
+                                <th>Data dobândirii</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="share, stat : ${calc.shares}">
+                                <td><input type="number" class="form-control form-control-sm" min="0.0001" max="100" step="any"
+                                           th:name="'shares[' + ${stat.index} + '].percent'" th:value="${share.percent}"/></td>
+                                <td><input type="text" class="form-control form-control-sm js-date"
+                                           th:name="'shares[' + ${stat.index} + '].acquiredOn'" th:value="${share.acquiredOn}"/></td>
+                                <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <button type="button" class="btn btn-primary btn-sm js-add-row" data-table="sharesTable"
+                                data-template="shareRowTemplate">+ Adaugă cotă</button>
+                    </div>
+
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-primary">Calculează</button>
+                    </div>
+                </div>
+            </form>
+
+            <div th:if="${calculationError}" class="alert alert-danger mt-3 mb-0" th:text="${calculationError}"></div>
+
+            <div th:if="${result}" id="feeResult" class="mt-4">
+                <h2 class="h5 mb-3">
+                    <span th:text="${result.actName()}"></span>
+                    <small class="text-muted" th:text="'— act din ' + ${#temporals.format(result.actDate(), 'dd.MM.yyyy')}"></small>
+                </h2>
+
+                <table th:unless="${result.fixedFee()}" class="table table-sm mb-4" id="feeCalculationDetails">
+                    <tbody>
+                    <tr>
+                        <th>Preț declarat</th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.declaredPrice(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr th:if="${result.expertiseValue() != null}">
+                        <th>Valoare expertiză</th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.expertiseValue(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr>
+                        <th>Bază de calcul (maximul dintre preț și expertiză)</th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.baseValue(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr>
+                        <th th:text="'Bază pentru onorariu (coeficient ' + ${#strings.replace(result.coefficientPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.feeBase(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr>
+                        <th>Grilă aplicată</th>
+                        <td class="text-end" th:text="'în vigoare din ' + ${#temporals.format(result.gridEffectiveFrom(), 'dd.MM.yyyy')}"></td>
+                    </tr>
+                    <tr>
+                        <th>Tranșă aplicată</th>
+                        <td class="text-end" th:with="b=${result.bracket()}"
+                            th:text="${#numbers.formatDecimal(b.lowerBound(), 1, 'POINT', 2, 'COMMA')} + ' – '
+                                     + (${b.upperBound() == null} ? 'fără limită' : ${#numbers.formatDecimal(b.upperBound(), 1, 'POINT', 2, 'COMMA')}) + ' lei'"></td>
+                    </tr>
+                    <tr>
+                        <th>Formulă</th>
+                        <td class="text-end" th:with="b=${result.bracket()}"
+                            th:text="${#numbers.formatDecimal(b.fixedAmount(), 1, 'POINT', 2, 'COMMA')} + ' + '
+                                     + ${#strings.replace(b.percentage().stripTrailingZeros().toPlainString(), '.', ',')} + '% × ('
+                                     + ${#numbers.formatDecimal(result.feeBase(), 1, 'POINT', 2, 'COMMA')} + ' − '
+                                     + ${#numbers.formatDecimal(b.lowerBound(), 1, 'POINT', 2, 'COMMA')} + ') = '
+                                     + ${#numbers.formatDecimal(result.formulaFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr>
+                        <th>Onorariu minim</th>
+                        <td class="text-end">
+                            <span th:text="${#numbers.formatDecimal(result.minimumFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></span>
+                            <span th:if="${result.minimumApplied()}" class="badge bg-warning text-dark ms-1">aplicat</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Onorariu conform grilei</th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.gridFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr th:if="${result.legalReductionAmount().signum() > 0}">
+                        <th th:text="'Reducere prevăzută de lege (' + ${#strings.replace(result.legalReductionPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></th>
+                        <td class="text-end" th:text="'− ' + ${#numbers.formatDecimal(result.legalReductionAmount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    <tr th:if="${result.markupAmount().signum() > 0}">
+                        <th th:text="'Majorare (' + ${#strings.replace(result.markupPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></th>
+                        <td class="text-end" th:text="'+ ' + ${#numbers.formatDecimal(result.markupAmount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="row g-4">
+                    <div th:class="${result.fixedFee()} ? 'col-12' : 'col-md-6'">
+                        <h3 class="h6 text-uppercase text-muted" th:text="${result.fixedFee()} ? 'Client' : 'Cumpărător'">Cumpărător</h3>
+                        <table class="table table-sm" id="buyerBreakdown">
+                            <tbody>
+                            <tr th:if="${result.fixedFee()}">
+                                <td>Onorariu fix</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.gridFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr th:if="${result.fixedFee() and result.markupAmount().signum() > 0}">
+                                <td th:text="'Majorare (' + ${#strings.replace(result.markupPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></td>
+                                <td class="text-end" th:text="'+ ' + ${#numbers.formatDecimal(result.markupAmount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr>
+                                <td>Onorariu notarial net</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.netFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr th:if="${result.archivingFee().signum() > 0}">
+                                <td>Tarif administrare și arhivare</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.archivingFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr>
+                                <td th:text="'TVA (' + ${#strings.replace(result.vatPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.vat(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr th:if="${result.ocpi() != null}">
+                                <td th:text="'Intabulare OCPI (' + ${#strings.replace(result.ocpiPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '% din '
+                                             + ${#numbers.formatDecimal(result.ocpiBase(), 1, 'POINT', 2, 'COMMA')} + ')'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.ocpi(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr th:each="fee : ${result.buyerExtraFees()}">
+                                <td th:text="${fee.name()}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(fee.amount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr class="fw-bold">
+                                <td>Total</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.buyerTotal(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-md-6" th:unless="${result.fixedFee()}">
+                        <h3 class="h6 text-uppercase text-muted">Vânzător</h3>
+                        <table class="table table-sm" id="sellerBreakdown">
+                            <tbody>
+                            <tr th:if="${result.taxNote() != null}">
+                                <td colspan="2" class="text-muted" th:text="'Impozit pe transfer: ' + ${result.taxNote()}"></td>
+                            </tr>
+                            <tr th:each="line : ${result.taxLines()}">
+                                <td>
+                                    <span th:text="'Impozit pe transfer, cota ' + ${#strings.replace(line.sharePercent().stripTrailingZeros().toPlainString(), '.', ',')}
+                                                   + '% dobândită la ' + ${#temporals.format(line.acquiredOn(), 'dd.MM.yyyy')}"></span>
+                                    <br/>
+                                    <small class="text-muted"
+                                           th:text="${#strings.replace(line.ratePercent().stripTrailingZeros().toPlainString(), '.', ',')} + '% × '
+                                                    + ${#numbers.formatDecimal(line.shareBase(), 1, 'POINT', 2, 'COMMA')} + ' lei'
+                                                    + (${line.heldOverThreshold()} ? ' (deținută peste prag)' : ' (deținută până la prag)')"></small>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(line.amount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr th:each="fee : ${result.sellerExtraFees()}">
+                                <td th:text="${fee.name()}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(fee.amount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            <tr class="fw-bold">
+                                <td>Total</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.sellerTotal(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-top mt-4 pt-3 text-end">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#feeConfigModal">
+                    Configurare valori
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div class="modal fade" id="feeConfigModal" tabindex="-1" aria-labelledby="feeConfigModalTitle" aria-hidden="true"
+     th:data-open-tab="${configTab}">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="feeConfigModalTitle">Configurare valori</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Închide"></button>
+            </div>
+            <div class="modal-body">
+                <th:block th:if="${configTab != null}">
+                    <div th:replace="~{admin/fragments :: flashAlerts}"></div>
+                    <div class="alert alert-warning" th:if="${warnings != null and !warnings.isEmpty()}">
+                        <ul class="mb-0">
+                            <li th:each="w : ${warnings}" th:text="${w}"></li>
+                        </ul>
+                    </div>
+                </th:block>
+
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#cfg-acts" role="tab"
+                                th:classappend="${configTab == null or configTab == 'acts'} ? 'active'">Tipuri de acte</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#cfg-fixed" role="tab"
+                                th:classappend="${configTab == 'fixed'} ? 'active'">Acte cu onorariu fix</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#cfg-vat" role="tab"
+                                th:classappend="${configTab == 'vat'} ? 'active'">TVA</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#cfg-tax" role="tab"
+                                th:classappend="${configTab == 'tax'} ? 'active'">Impozit și OCPI</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Tipuri de acte -->
+                    <div class="tab-pane fade" id="cfg-acts" role="tabpanel"
+                         th:classappend="${configTab == null or configTab == 'acts'} ? 'show active'">
+                        <div class="row g-4">
+                            <div class="col-lg-3">
+                                <div class="list-group mb-3">
+                                    <a th:each="t : ${actTypes}" class="list-group-item list-group-item-action"
+                                       th:classappend="${t.id == selectedActTypeId} ? 'active'"
+                                       th:href="@{/admin/utilities/fees(config='acts', actTypeId=${t.id})}"
+                                       th:text="${t.name}"></a>
+                                </div>
+                                <form th:action="@{/admin/utilities/fees/config/act-types}" method="post">
+                                    <label for="newActTypeName" class="form-label small">Tip nou de act</label>
+                                    <input type="text" class="form-control form-control-sm mb-2" id="newActTypeName" name="name"
+                                           maxlength="100" required/>
+                                    <button type="submit" class="btn btn-primary btn-sm">+ Adaugă</button>
+                                </form>
+                            </div>
+
+                            <div class="col-lg-9" th:if="${selectedActTypeId != null}">
+                                <form th:action="@{/admin/utilities/fees/config/act-types/{id}(id=${selectedActTypeId})}" method="post"
+                                      th:object="${actTypeForm}" id="actTypeForm">
+                                    <div class="row g-3">
+                                        <div class="col-md-8">
+                                            <label for="actTypeName" class="form-label">Nume</label>
+                                            <input type="text" class="form-control" id="actTypeName" name="name" maxlength="100"
+                                                   required th:value="*{name}"/>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="legalReductionPercentInput" class="form-label">Reducere prevăzută de lege (%)</label>
+                                            <input type="number" class="form-control" id="legalReductionPercentInput"
+                                                   name="legalReductionPercent" min="0" max="100" step="any" required
+                                                   th:value="*{legalReductionPercent}"/>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="archivingFee" class="form-label">Tarif administrare și arhivare (lei)</label>
+                                            <input type="number" class="form-control" id="archivingFee" name="archivingFee"
+                                                   min="0" step="any" required th:value="*{archivingFee}"/>
+                                            <div class="form-text">Se adaugă la onorariu, înainte de TVA.</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="coefficientPercent" class="form-label">Coeficient bază de calcul (%)</label>
+                                            <input type="number" class="form-control" id="coefficientPercent" name="coefficientPercent"
+                                                   min="0" max="100" step="any" required th:value="*{coefficientPercent}"/>
+                                        </div>
+                                        <div class="col-md-8">
+                                            <span class="form-label d-block">Coeficientul se aplică la</span>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="coefficientOnFee" name="coefficientOnFee"
+                                                       value="true" th:checked="*{coefficientOnFee}"/>
+                                                <label class="form-check-label" for="coefficientOnFee">onorariu</label>
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="coefficientOnTax" name="coefficientOnTax"
+                                                       value="true" th:checked="*{coefficientOnTax}"/>
+                                                <label class="form-check-label" for="coefficientOnTax">impozit</label>
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="coefficientOnOcpi" name="coefficientOnOcpi"
+                                                       value="true" th:checked="*{coefficientOnOcpi}"/>
+                                                <label class="form-check-label" for="coefficientOnOcpi">OCPI</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="transferTaxApplicable"
+                                                       name="transferTaxApplicable" value="true" th:checked="*{transferTaxApplicable}"/>
+                                                <label class="form-check-label" for="transferTaxApplicable">Se datorează impozit pe transfer</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="kinshipExemptionAllowed"
+                                                       name="kinshipExemptionAllowed" value="true" th:checked="*{kinshipExemptionAllowed}"/>
+                                                <label class="form-check-label" for="kinshipExemptionAllowed">
+                                                    Scutire de impozit între soți / rude până la gradul al III-lea
+                                                </label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" id="ocpiApplicable" name="ocpiApplicable"
+                                                       value="true" th:checked="*{ocpiApplicable}"/>
+                                                <label class="form-check-label" for="ocpiApplicable">Se datorează taxă de intabulare OCPI</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <h3 class="h6 text-uppercase text-muted mt-4 mb-2">Taxe fixe suplimentare</h3>
+                                    <table class="table table-sm align-middle mb-2" id="extraFeesTable"
+                                           th:data-next-index="*{extraFees.size()}">
+                                        <thead>
+                                        <tr>
+                                            <th>Denumire</th>
+                                            <th>Sumă (lei)</th>
+                                            <th>Plătitor</th>
+                                            <th></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr th:each="fee, stat : *{extraFees}">
+                                            <td><input type="text" class="form-control form-control-sm" maxlength="100" required
+                                                       th:name="'extraFees[' + ${stat.index} + '].name'" th:value="${fee.name}"/></td>
+                                            <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
+                                                       th:name="'extraFees[' + ${stat.index} + '].amount'" th:value="${fee.amount}"/></td>
+                                            <td>
+                                                <select class="form-select form-select-sm" th:name="'extraFees[' + ${stat.index} + '].payer'">
+                                                    <option th:each="p : ${feePayers}" th:value="${p.name()}" th:text="${p.displayName}"
+                                                            th:selected="${p == fee.payer}"></option>
+                                                </select>
+                                            </td>
+                                            <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="d-flex justify-content-between">
+                                        <button type="button" class="btn btn-primary btn-sm js-add-row" data-table="extraFeesTable"
+                                                data-template="extraFeeRowTemplate">+ Adaugă taxă</button>
+                                        <button type="submit" class="btn btn-primary">Salvează tipul de act</button>
+                                    </div>
+                                </form>
+                                <form th:action="@{/admin/utilities/fees/config/act-types/{id}/delete(id=${selectedActTypeId})}"
+                                      method="post" class="mt-2 text-end"
+                                      onsubmit="return confirm('Ștergeți acest tip de act, împreună cu grilele lui?');">
+                                    <button type="submit" class="btn btn-primary btn-sm">Șterge tipul de act</button>
+                                </form>
+
+                                <h3 class="h6 text-uppercase text-muted mt-4 mb-2">Grile de onorarii</h3>
+                                <p class="form-text">
+                                    Calculul folosește grila cu cea mai recentă dată de intrare în vigoare care nu depășește
+                                    data actului. Tranșa acoperă valorile de peste pragul de jos până la pragul de sus inclusiv;
+                                    procentul se aplică pe ce depășește pragul de jos. Ultima tranșă nu are prag de sus.
+                                </p>
+                                <div class="card mb-3" th:each="grid : ${gridForms}">
+                                    <div class="card-body">
+                                        <form th:action="@{/admin/utilities/fees/config/act-types/{id}/grids/{gridId}(id=${selectedActTypeId}, gridId=${grid.id})}"
+                                              method="post">
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-md-4">
+                                                    <label class="form-label" th:for="'gridEffectiveFrom' + ${grid.id}">În vigoare din</label>
+                                                    <input type="text" class="form-control js-date" name="effectiveFrom" required
+                                                           th:id="'gridEffectiveFrom' + ${grid.id}" th:value="${grid.effectiveFrom}"/>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label" th:for="'gridMinimumFee' + ${grid.id}">Onorariu minim (lei)</label>
+                                                    <input type="number" class="form-control" name="minimumFee" min="0" step="any" required
+                                                           th:id="'gridMinimumFee' + ${grid.id}" th:value="${grid.minimumFee}"/>
+                                                </div>
+                                            </div>
+                                            <table class="table table-sm align-middle mb-2" th:id="'brackets' + ${grid.id}"
+                                                   th:data-next-index="${grid.brackets.size()}">
+                                                <thead>
+                                                <tr>
+                                                    <th>Prag de jos (lei)</th>
+                                                    <th>Prag de sus (lei)</th>
+                                                    <th>Sumă fixă (lei)</th>
+                                                    <th>Procent (%)</th>
+                                                    <th></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr th:each="row, stat : ${grid.brackets}">
+                                                    <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
+                                                               th:name="'brackets[' + ${stat.index} + '].lowerBound'" th:value="${row.lowerBound}"/></td>
+                                                    <td><input type="number" class="form-control form-control-sm" min="0" step="any"
+                                                               placeholder="fără limită"
+                                                               th:name="'brackets[' + ${stat.index} + '].upperBound'" th:value="${row.upperBound}"/></td>
+                                                    <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
+                                                               th:name="'brackets[' + ${stat.index} + '].fixedAmount'" th:value="${row.fixedAmount}"/></td>
+                                                    <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required
+                                                               th:name="'brackets[' + ${stat.index} + '].percentage'" th:value="${row.percentage}"/></td>
+                                                    <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                            <div class="d-flex justify-content-between">
+                                                <button type="button" class="btn btn-primary btn-sm js-add-row"
+                                                        th:data-table="'brackets' + ${grid.id}" data-template="bracketRowTemplate">+ Adaugă tranșă</button>
+                                                <button type="submit" class="btn btn-primary">Salvează grila</button>
+                                            </div>
+                                        </form>
+                                        <form th:action="@{/admin/utilities/fees/config/act-types/{id}/grids/{gridId}/delete(id=${selectedActTypeId}, gridId=${grid.id})}"
+                                              method="post" class="mt-2 text-end" onsubmit="return confirm('Ștergeți această grilă?');">
+                                            <button type="submit" class="btn btn-primary btn-sm">Șterge grila</button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <form th:action="@{/admin/utilities/fees/config/act-types/{id}/grids(id=${selectedActTypeId})}" method="post"
+                                      class="d-flex align-items-end gap-2 flex-wrap">
+                                    <div>
+                                        <label for="newGridEffectiveFrom" class="form-label small">Grilă nouă, în vigoare din</label>
+                                        <input type="text" class="form-control form-control-sm js-date" id="newGridEffectiveFrom"
+                                               name="effectiveFrom" required/>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm">+ Adaugă grilă</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Acte cu onorariu fix -->
+                    <div class="tab-pane fade" id="cfg-fixed" role="tabpanel" th:classappend="${configTab == 'fixed'} ? 'show active'">
+                        <form th:action="@{/admin/utilities/fees/config/fixed-acts}" method="post">
+                            <table class="table table-sm align-middle mb-2" id="fixedActsTable"
+                                   th:data-next-index="${fixedFeeActsForm.acts.size()}">
+                                <thead>
+                                <tr>
+                                    <th>Act</th>
+                                    <th>Onorariu (lei, fără TVA)</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="act, stat : ${fixedFeeActsForm.acts}">
+                                    <td><input type="text" class="form-control form-control-sm" maxlength="100" required
+                                               th:name="'acts[' + ${stat.index} + '].name'" th:value="${act.name}"/></td>
+                                    <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
+                                               th:name="'acts[' + ${stat.index} + '].amount'" th:value="${act.amount}"/></td>
+                                    <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-primary btn-sm js-add-row" data-table="fixedActsTable"
+                                        data-template="fixedActRowTemplate">+ Adaugă act</button>
+                                <button type="submit" class="btn btn-primary">Salvează</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- TVA -->
+                    <div class="tab-pane fade" id="cfg-vat" role="tabpanel" th:classappend="${configTab == 'vat'} ? 'show active'">
+                        <p class="form-text mt-0">TVA-ul se aplică pe onorariul net, cu cota în vigoare la data actului.</p>
+                        <form th:action="@{/admin/utilities/fees/config/vat}" method="post">
+                            <table class="table table-sm align-middle mb-2" id="vatRatesTable"
+                                   th:data-next-index="${vatRatesForm.rates.size()}">
+                                <thead>
+                                <tr>
+                                    <th>În vigoare din</th>
+                                    <th>Cotă TVA (%)</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="rate, stat : ${vatRatesForm.rates}">
+                                    <td><input type="text" class="form-control form-control-sm js-date" required
+                                               th:name="'rates[' + ${stat.index} + '].effectiveFrom'" th:value="${rate.effectiveFrom}"/></td>
+                                    <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required
+                                               th:name="'rates[' + ${stat.index} + '].ratePercent'" th:value="${rate.ratePercent}"/></td>
+                                    <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-primary btn-sm js-add-row" data-table="vatRatesTable"
+                                        data-template="vatRateRowTemplate">+ Adaugă cotă</button>
+                                <button type="submit" class="btn btn-primary">Salvează</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Impozit și OCPI -->
+                    <div class="tab-pane fade" id="cfg-tax" role="tabpanel" th:classappend="${configTab == 'tax'} ? 'show active'">
+                        <form th:action="@{/admin/utilities/fees/config/tax}" method="post" th:object="${taxSettingsForm}">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label for="holdingYearsThreshold" class="form-label">Prag deținere (ani)</label>
+                                    <input type="number" class="form-control" id="holdingYearsThreshold" name="holdingYearsThreshold"
+                                           min="0" step="1" required th:value="*{holdingYearsThreshold}"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="transferTaxShortPercent" class="form-label">Impozit, deținut cel mult pragul (%)</label>
+                                    <input type="number" class="form-control" id="transferTaxShortPercent" name="transferTaxShortPercent"
+                                           min="0" max="100" step="any" required th:value="*{transferTaxShortPercent}"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="transferTaxLongPercent" class="form-label">Impozit, deținut peste prag (%)</label>
+                                    <input type="number" class="form-control" id="transferTaxLongPercent" name="transferTaxLongPercent"
+                                           min="0" max="100" step="any" required th:value="*{transferTaxLongPercent}"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="ocpiIndividualPercent" class="form-label">Intabulare OCPI, cumpărător persoană fizică (%)</label>
+                                    <input type="number" class="form-control" id="ocpiIndividualPercent" name="ocpiIndividualPercent"
+                                           min="0" max="100" step="any" required th:value="*{ocpiIndividualPercent}"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="ocpiLegalEntityPercent" class="form-label">Intabulare OCPI, cumpărător persoană juridică (%)</label>
+                                    <input type="number" class="form-control" id="ocpiLegalEntityPercent" name="ocpiLegalEntityPercent"
+                                           min="0" max="100" step="any" required th:value="*{ocpiLegalEntityPercent}"/>
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" class="btn btn-primary">Salvează</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row templates for the "+ Adaugă" buttons; __INDEX__ becomes the row's list index. -->
+<template id="shareRowTemplate">
+    <tr>
+        <td><input type="number" class="form-control form-control-sm" min="0.0001" max="100" step="any" name="shares[__INDEX__].percent"/></td>
+        <td><input type="text" class="form-control form-control-sm js-date" name="shares[__INDEX__].acquiredOn"/></td>
+        <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+    </tr>
+</template>
+<template id="extraFeeRowTemplate">
+    <tr>
+        <td><input type="text" class="form-control form-control-sm" maxlength="100" required name="extraFees[__INDEX__].name"/></td>
+        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="extraFees[__INDEX__].amount"/></td>
+        <td>
+            <select class="form-select form-select-sm" name="extraFees[__INDEX__].payer">
+                <option th:each="p : ${feePayers}" th:value="${p.name()}" th:text="${p.displayName}"></option>
+            </select>
+        </td>
+        <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+    </tr>
+</template>
+<template id="bracketRowTemplate">
+    <tr>
+        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="brackets[__INDEX__].lowerBound"/></td>
+        <td><input type="number" class="form-control form-control-sm" min="0" step="any" placeholder="fără limită" name="brackets[__INDEX__].upperBound"/></td>
+        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="brackets[__INDEX__].fixedAmount"/></td>
+        <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required name="brackets[__INDEX__].percentage"/></td>
+        <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+    </tr>
+</template>
+<template id="fixedActRowTemplate">
+    <tr>
+        <td><input type="text" class="form-control form-control-sm" maxlength="100" required name="acts[__INDEX__].name"/></td>
+        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="acts[__INDEX__].amount"/></td>
+        <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+    </tr>
+</template>
+<template id="vatRateRowTemplate">
+    <tr>
+        <td><input type="text" class="form-control form-control-sm js-date" required name="rates[__INDEX__].effectiveFrom"/></td>
+        <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required name="rates[__INDEX__].ratePercent"/></td>
+        <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
+    </tr>
+</template>
+
+<th:block th:replace="~{fragments/datepicker :: scripts}"></th:block>
+<script>
+    document.querySelectorAll('.js-date').forEach(function (input) {
+        flatpickr(input);
+    });
+
+    // Dynamic table rows: new rows get indexes past every existing one; gaps left by removed rows
+    // bind as blank rows, which the server ignores.
+    document.addEventListener('click', function (event) {
+        var target = event.target;
+        if (target.classList.contains('js-remove-row')) {
+            target.closest('tr').remove();
+        } else if (target.classList.contains('js-add-row')) {
+            var table = document.getElementById(target.dataset.table);
+            var index = parseInt(table.dataset.nextIndex, 10);
+            table.dataset.nextIndex = index + 1;
+            var html = document.getElementById(target.dataset.template).innerHTML.replace(/__INDEX__/g, index);
+            var body = table.querySelector('tbody');
+            body.insertAdjacentHTML('beforeend', html);
+            body.lastElementChild.querySelectorAll('.js-date').forEach(function (input) {
+                flatpickr(input);
+            });
+        }
+    });
+
+    // Show only the calculator inputs that matter for the selected act.
+    var actSelect = document.getElementById('act');
+
+    function setVisible(selector, visible) {
+        document.querySelectorAll(selector).forEach(function (element) {
+            element.classList.toggle('d-none', !visible);
+        });
+    }
+
+    function updateCalculatorFields() {
+        var option = actSelect.options[actSelect.selectedIndex];
+        var isGrid = option.dataset.kind === 'grid';
+        var legalReduction = option.dataset.legalReduction || '0';
+        setVisible('.js-grid-only', isGrid);
+        setVisible('.js-tax-only', isGrid && option.dataset.transferTax === 'true');
+        setVisible('.js-kinship-only', option.dataset.kinship === 'true');
+        setVisible('.js-legal-reduction-only', isGrid && legalReduction !== '0');
+        document.getElementById('legalReductionPercent').textContent = legalReduction;
+        document.getElementById('declaredPrice').required = isGrid;
+    }
+
+    actSelect.addEventListener('change', updateCalculatorFields);
+    updateCalculatorFields();
+
+    // Reopen the configuration pop-up after one of its saves (Bootstrap loads deferred).
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = document.getElementById('feeConfigModal');
+        if (modal.dataset.openTab) {
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        }
+    });
+</script>
+
+</body>
+</html>

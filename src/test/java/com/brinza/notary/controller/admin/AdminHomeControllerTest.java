@@ -27,17 +27,17 @@ class AdminHomeControllerTest {
 
     @Test
     @WithMockUser(roles = "TECHNICIAN")
-    void technicianIsRedirectedToStatistics() throws Exception {
+    void technicianLandsOnCalendar() throws Exception {
         mockMvc.perform(get("/admin"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/statistics"));
+                .andExpect(redirectedUrl("/admin/calendar"));
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void adminIsRedirectedToAppointments() throws Exception {
+    void adminLandsOnCalendar() throws Exception {
         mockMvc.perform(get("/admin"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/appointments"));
+                .andExpect(redirectedUrl("/admin/calendar"));
     }
 }

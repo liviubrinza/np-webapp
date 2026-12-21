@@ -3,13 +3,10 @@ package com.brinza.notary.repository;
 import com.brinza.notary.domain.Appointment;
 import com.brinza.notary.domain.AppointmentStatus;
 import com.brinza.notary.domain.Service;
-import com.brinza.notary.migration.V11__AddAppointmentEndedAt;
-import com.brinza.notary.migration.V16__AddAppointmentClientNameNormalized;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,11 +14,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// @DataJpaTest's restricted component scan does not pick up our one Java-based Flyway
-// migration (a plain @Component); without this @Import, Flyway silently skips it and the
-// appointments.ended_at column never gets created.
 @DataJpaTest
-@Import({V11__AddAppointmentEndedAt.class, V16__AddAppointmentClientNameNormalized.class})
 class AppointmentRepositoryTest {
 
     @Autowired
