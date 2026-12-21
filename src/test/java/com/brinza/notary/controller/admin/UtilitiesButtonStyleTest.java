@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every button on the Utilitare tabs and on Configurare &gt; Onorarii (moved there from Utilitare),
+ * Every button on the Utilitare tabs and on Configurare &gt; Onorarii (moved there from Utilitare) and Autentice,
  * including the row templates cloned in JavaScript, uses the burgundy {@code btn-primary} style.
  */
 class UtilitiesButtonStyleTest {
@@ -22,7 +22,8 @@ class UtilitiesButtonStyleTest {
 
     @Test
     void everyUtilitiesButtonIsPrimary() throws IOException {
-        for (String template : List.of("utilities/exchange-rates.html", "utilities/fees.html", "settings/fees.html")) {
+        for (String template : List.of("utilities/exchange-rates.html", "utilities/fees.html", "settings/fees.html",
+                "utilities/authentic-numbers.html", "settings/authentic-numbers.html")) {
             Matcher matcher = BUTTON_VARIANT.matcher(Files.readString(ADMIN_TEMPLATES.resolve(template)));
             int buttons = 0;
             while (matcher.find()) {

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org" th:data-bs-theme="${adminTheme}">
+<head th:replace="~{admin/fragments :: head('Utilitare', ~{})}"></head>
+<body>
+
+<nav th:replace="~{admin/fragments :: navbar}"></nav>
+
+<main class="container my-4" style="max-width: 900px;">
+    <h1 class="h3 mb-4">Utilitare</h1>
+
+    <div th:replace="~{admin/fragments :: utilitiesNav('authentic-numbers')}"></div>
+
+    <div th:replace="~{admin/fragments :: flashAlerts}"></div>
+
+    <div class="card">
+        <div class="card-header">Număr autentic</div>
+        <div class="card-body">
+            <table class="table align-middle mb-3">
+                <thead>
+                <tr>
+                    <th>Tipul documentului</th>
+                    <th class="text-center">Următorul număr</th>
+                    <th class="text-end">Rezervă</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td th:text="${row.documentTypeName()}">Procură</td>
+                    <td class="text-center fw-semibold" th:text="${row.nextNumber()}">1</td>
+                    <td class="text-end">
+                        <form th:action="@{/admin/utilities/authentic-numbers/{id}/lock(id=${row.documentTypeId()})}"
+                              method="post" class="mb-0">
+                            <button type="submit" class="btn btn-primary btn-sm"
+                                    th:disabled="${row.lockedBy() != null}">Rezervă</button>
+                        </form>
+                        <div th:if="${row.lockedBy() != null}" class="form-text"
+                             th:text="'În curs de rezervare de către ' + ${row.lockedBy()}">În curs de rezervare</div>
+                    </td>
+                </tr>
+                <tr th:if="${rows.isEmpty()}">
+                    <td colspan="3" class="text-muted text-center py-4">
+                        Nu există tipuri de documente. Adăugați-le în Configurare &gt; Autentice.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="form-text mb-0">
+                Numerotarea reîncepe de la 1 în fiecare an. Fiecare număr rezervat este salvat în fișierul anului
+                curent al tipului de document.
+            </p>
+        </div>
+    </div>
+</main>
+
+<div th:if="${reservation != null}" class="modal fade" id="reservationModal" tabindex="-1"
+     data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="reservationModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="reservationModalTitle">Rezervare număr autentic</h2>
+            </div>
+            <form th:action="@{/admin/utilities/authentic-numbers/{id}/reserve(id=${reservation.documentTypeId()})}"
+                  th:object="${reservationForm}" method="post" id="reservationForm" class="mb-0">
+                <div class="modal-body">
+                    <div class="alert alert-danger" th:if="${reservationErrors != null}">
+                        <ul class="mb-0">
+                            <li th:each="e : ${reservationErrors}" th:text="${e}"></li>
+                        </ul>
+                    </div>
+                    <dl class="row mb-3">
+                        <dt class="col-sm-5">Număr</dt>
+                        <dd class="col-sm-7 fw-semibold" id="reservationNumber" th:text="${reservation.number()}">1</dd>
+                        <dt class="col-sm-5">Tipul documentului</dt>
+                        <dd class="col-sm-7" th:text="${reservation.documentTypeName()}">Procură</dd>
+                        <dt class="col-sm-5">Data rezervării</dt>
+                        <dd class="col-sm-7 mb-0" th:text="${#temporals.format(reservation.date(), 'dd-MM-yyyy')}">21-12-2026</dd>
+                    </dl>
+                    <div class="mb-3">
+                        <label for="clientName" class="form-label">Nume și prenume</label>
+                        <input type="text" class="form-control" id="clientName" th:field="*{clientName}"
+                               maxlength="200" required autocomplete="off"/>
+                    </div>
+                    <div class="mb-2">
+                        <label for="cnp" class="form-label">CNP</label>
+                        <input type="text" class="form-control" id="cnp" th:field="*{cnp}" inputmode="numeric"
+                               maxlength="13" pattern="\d{13}" required autocomplete="off"/>
+                    </div>
+                    <p class="form-text mb-0">
+                        Numărul rămâne blocat pentru dumneavoastră 5 minute. Toate câmpurile sunt obligatorii.
+                    </p>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <form th:action="@{/admin/utilities/authentic-numbers/{id}/release(id=${reservation.documentTypeId()})}"
+                      method="post" class="mb-0">
+                    <button type="submit" class="btn btn-primary">Anulează</button>
+                </form>
+                <button type="submit" form="reservationForm" class="btn btn-primary">Rezervă</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:if="${reservation != null}">
+    // Shown on load: the page is reopened with ?reserve=<id> once the number is locked for this user.
+    // Bootstrap's bundle is deferred, so it is only available from DOMContentLoaded on.
+    document.addEventListener('DOMContentLoaded', function () {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('reservationModal')).show();
+    });
+</script>
+
+</body>
+</html>
