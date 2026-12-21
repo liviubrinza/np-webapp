@@ -7,14 +7,29 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.io.InputStream;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.cert.CertPathValidator;
+import java.security.cert.CertPathValidatorException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.PKIXParameters;
+import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.HexFormat;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
@@ -144,6 +159,68 @@ class ExchangeRateServiceTest {
 
         assertThat(service.refreshRates()).isFalse();
         assertThat(service.fetchCurrentRates().orElseThrow().date()).isEqualTo(LocalDate.of(2026, 12, 18));
+    }
+
+    // ---- TLS: bundled certSIGN root (see ExchangeRateService#bnrSslContext) ----
+
+    @Test
+    void bundledRootIsCertSignRootCaG2() throws Exception {
+        X509Certificate root = ExchangeRateService.bnrRootCa();
+
+        assertThat(root.getSubjectX500Principal().getName()).contains("OU=certSIGN ROOT CA G2");
+        assertThat(HexFormat.ofDelimiter(":").withUpperCase()
+                .formatHex(MessageDigest.getInstance("SHA-256").digest(root.getEncoded())))
+                .isEqualTo("65:7C:FE:2F:A7:3F:AA:38:46:25:71:F3:32:A2:36:3A:46:FC:E7:02:09:51:71:07:02:CD:FB:B6:EE:DA:33:05");
+    }
+
+    @Test
+    void bundledRootAloneValidatesBnrsIntermediate() throws Exception {
+        // No default CAs at all - mimics a JDK whose cacerts lacks certSIGN (the Windows server).
+        assertThatCode(() -> validateBnrIntermediate(ExchangeRateService.bnrTrustStore(List.of())))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void withoutTheBundledRootBnrsChainIsRejected() throws Exception {
+        KeyStore otherCaOnly = KeyStore.getInstance(KeyStore.getDefaultType());
+        otherCaOnly.load(null, null);
+        otherCaOnly.setCertificateEntry("other", unrelatedCa());
+
+        assertThatThrownBy(() -> validateBnrIntermediate(otherCaOnly)).isInstanceOf(CertPathValidatorException.class);
+    }
+
+    @Test
+    void javasDefaultCasAreKept() throws Exception {
+        X509Certificate defaultCa = unrelatedCa();
+
+        KeyStore trustStore = ExchangeRateService.bnrTrustStore(List.of(defaultCa));
+
+        assertThat(trustStore.getCertificateAlias(defaultCa)).isNotNull();
+        assertThat(trustStore.containsAlias("certsign-root-ca-g2")).isTrue();
+    }
+
+    /** PKIX-validates BNR's intermediate (certSIGN Web CA G2) at a fixed date inside every certificate's validity. */
+    private static void validateBnrIntermediate(KeyStore trustStore) throws Exception {
+        X509Certificate intermediate;
+        try (InputStream pem = ExchangeRateServiceTest.class.getResourceAsStream("/certs/certsign-web-ca-g2.pem")) {
+            intermediate = (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(pem);
+        }
+        PKIXParameters parameters = new PKIXParameters(trustStore);
+        parameters.setRevocationEnabled(false);
+        parameters.setDate(Date.from(Instant.parse("2027-01-01T00:00:00Z")));
+        CertPathValidator.getInstance("PKIX").validate(
+                CertificateFactory.getInstance("X.509").generateCertPath(List.of(intermediate)), parameters);
+    }
+
+    /** Some CA from Java's default trust list other than certSIGN's. */
+    private static X509Certificate unrelatedCa() throws Exception {
+        TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        factory.init((KeyStore) null);
+        X509TrustManager defaults = (X509TrustManager) factory.getTrustManagers()[0];
+        return Arrays.stream(defaults.getAcceptedIssuers())
+                .filter(ca -> !ca.getSubjectX500Principal().getName().contains("certSIGN"))
+                .findFirst()
+                .orElseThrow();
     }
 
     private static final class MutableClock extends Clock {

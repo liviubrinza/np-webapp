@@ -56,7 +56,10 @@ else is affected.
 The admin Utilitare > Curs valutar tab loads the National Bank of Romania's daily reference
 rates from `https://curs.bnr.ro/nbrfxrates.xml` (`ExchangeRateService`, cached for an hour), so
 outgoing traffic to `curs.bnr.ro` on port 443 must be allowed too; otherwise that tab shows a
-"could not be loaded" message and nothing else is affected.
+"could not be loaded" message and nothing else is affected. `curs.bnr.ro`'s certificate chains to
+the Romanian "certSIGN ROOT CA G2", which the JDK's own CA list lacks, so the app bundles that root
+(`src/main/resources/certs/certsign-root-ca-g2.pem`, valid until 2042) and trusts it for this one
+client on top of Java's defaults - no truststore setup is needed on any machine.
 
 ## Two-Factor Authentication (TOTP)
 
