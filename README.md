@@ -72,7 +72,7 @@ AES-encrypted with the key from `app.security.totp-encryption-key`:
   with `openssl rand -base64 32`). The app won't start without it. Changing it later makes
   every enrolled secret unreadable, so those users would have to be reset.
 
-Lost phone: a TECHNICIAN can turn 2FA off for an ADMIN account from that user's detail page.
+Lost phone: a TECHNICIAN can turn 2FA off for an ADMIN or UTILIZATOR account from that user's detail page.
 For a TECHNICIAN account, reset it directly in the database:
 
 ```sql

@@ -235,6 +235,18 @@ class AdminUserManagementServiceTest {
     }
 
     @Test
+    void disableTotpTurnsOffTwoFactorForAUtilizatorAccount() {
+        service = service();
+        AdminUser staff = new AdminUser("maria", "hash", "Maria", AdminRole.UTILIZATOR);
+        staff.enableTotp("encrypted", 42L);
+        when(adminUserRepository.findById(3L)).thenReturn(Optional.of(staff));
+
+        service.disableTotp(3L);
+
+        assertThat(staff.isTotpEnabled()).isFalse();
+    }
+
+    @Test
     void disableTotpIsRejectedForATechnicianAccount() {
         service = service();
         AdminUser technician = new AdminUser("titi", "hash", "Titi", AdminRole.TECHNICIAN);

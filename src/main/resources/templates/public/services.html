@@ -43,7 +43,7 @@
                                 <p class="card-text mb-0" th:text="${service.description()}">Description</p>
                             </div>
                             <div class="card-footer text-muted"
-                                 th:text="${service.durationMinutes()} + ' ' + #{services.minutes}">30 min</div>
+                                 th:text="${#numbers.formatInteger(service.durationMinutes(), 1, 'COMMA')} + ' ' + #{services.minutes}">30 min</div>
                         </div>
                     </div>
                 </div>

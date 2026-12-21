@@ -75,6 +75,16 @@ class SystemSettingsAdminControllerTest {
     }
 
     @Test
+    void groupedLockoutNumbersBindWithoutTheirThousandsSeparators() throws Exception {
+        mockMvc.perform(post("/admin/settings/login-lockout").with(csrf())
+                        .param("maxAttempts", "10")
+                        .param("lockDurationMinutes", "1,440"))
+                .andExpect(redirectedUrl("/admin/settings"));
+
+        verify(systemSettings).setLoginLockoutLockDurationMinutes(1440);
+    }
+
+    @Test
     void invalidLoginLockoutSettingRedirectsWithFlashError() throws Exception {
         org.mockito.Mockito.doThrow(new IllegalArgumentException("Numărul de încercări trebuie să fie cel puțin 1."))
                 .when(systemSettings).setLoginLockoutMaxAttempts(0);

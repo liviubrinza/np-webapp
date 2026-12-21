@@ -87,16 +87,19 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/admin/login", TotpAuthenticationFilter.TOTP_LOGIN_URL).permitAll()
-                        .requestMatchers("/admin/appointments/**").hasAnyRole("ADMIN", "TECHNICIAN")
+                        // UTILIZATOR (day-to-day staff) gets Calendar (plain authenticated(), below),
+                        // Programări and Utilitare - and nothing under statistics/settings/users.
+                        .requestMatchers("/admin/appointments/**").hasAnyRole("ADMIN", "TECHNICIAN", "UTILIZATOR")
                         // Exact match, evaluated before the "/admin/statistics/**" rule below: the
                         // Requests (Cereri) tab is open to both roles, every other statistics tab
                         // (traffic/activity/logs) stays TECHNICIAN-only.
                         .requestMatchers("/admin/statistics").hasAnyRole("ADMIN", "TECHNICIAN")
                         // Same exact-match-before-wildcard pattern as the statistics rule above: the
-                        // Configurare page's Notificare tab is open to both roles, but every other
-                        // /admin/settings/** endpoint (Sistem, Servicii) stays TECHNICIAN-only.
-                        .requestMatchers("/admin/settings/notification").hasAnyRole("ADMIN", "TECHNICIAN")
-                        .requestMatchers("/admin/utilities/**").hasAnyRole("ADMIN", "TECHNICIAN")
+                        // Configurare page's Notificare and Onorarii tabs are open to both roles, but
+                        // every other /admin/settings/** endpoint (Sistem, Servicii) stays TECHNICIAN-only.
+                        .requestMatchers("/admin/settings/notification", "/admin/settings/fees", "/admin/settings/fees/**")
+                        .hasAnyRole("ADMIN", "TECHNICIAN")
+                        .requestMatchers("/admin/utilities/**").hasAnyRole("ADMIN", "TECHNICIAN", "UTILIZATOR")
                         .requestMatchers("/admin/statistics/**", "/admin/users/**", "/admin/settings/**").hasRole("TECHNICIAN")
                         .requestMatchers("/admin/**").authenticated()
                         .anyRequest().permitAll()

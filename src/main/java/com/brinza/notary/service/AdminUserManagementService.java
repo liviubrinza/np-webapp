@@ -84,15 +84,16 @@ public class AdminUserManagementService {
     }
 
     /**
-     * Lost-phone recovery for ADMIN accounts: a TECHNICIAN turns their TOTP off. Deliberately
-     * not available for TECHNICIAN accounts - those are reset directly in the database.
+     * Lost-phone recovery for ADMIN and UTILIZATOR accounts: a TECHNICIAN turns their TOTP off.
+     * Deliberately not available for TECHNICIAN accounts - those are reset directly in the database.
      */
     @Transactional
     public void disableTotp(Long id) {
         AdminUser adminUser = getAdminEntity(id);
-        if (adminUser.getRole() != AdminRole.ADMIN) {
-            log.debug("Rejected TOTP reset for id={}: role={} is not ADMIN", id, adminUser.getRole());
-            throw new IllegalArgumentException("Autentificarea în doi pași poate fi dezactivată doar pentru conturile ADMIN.");
+        if (adminUser.getRole() == AdminRole.TECHNICIAN) {
+            log.debug("Rejected TOTP reset for id={}: TECHNICIAN accounts are reset in the database", id);
+            throw new IllegalArgumentException(
+                    "Autentificarea în doi pași poate fi dezactivată doar pentru conturile ADMIN și UTILIZATOR.");
         }
         adminUser.disableTotp();
         log.debug("TOTP disabled for admin user id={} username={}", id, adminUser.getUsername());

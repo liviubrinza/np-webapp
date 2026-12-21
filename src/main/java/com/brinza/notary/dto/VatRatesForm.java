@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Configurare valori &gt; TVA: the dated VAT rate history, saved at once. */
+/** Configurare &gt; Onorarii &gt; TVA: the dated VAT rate history, saved at once. */
 public class VatRatesForm {
 
     private List<Row> rates = new ArrayList<>();

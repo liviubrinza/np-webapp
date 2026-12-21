@@ -2,7 +2,7 @@ package com.brinza.notary.dto;
 
 import java.math.BigDecimal;
 
-/** Configurare valori &gt; Impozit și OCPI. */
+/** Configurare &gt; Onorarii &gt; Impozit și OCPI. */
 public class FeeTaxSettingsForm {
 
     private BigDecimal transferTaxShortPercent;

@@ -19,7 +19,7 @@
             <div class="card h-100">
                 <div class="card-body">
                     <div class="text-muted small">Total clienți</div>
-                    <div class="fs-3 fw-semibold" th:text="${totalClients}"></div>
+                    <div class="fs-3 fw-semibold" th:text="${#numbers.formatInteger(totalClients, 1, 'COMMA')}"></div>
                 </div>
             </div>
         </div>
@@ -58,7 +58,7 @@
                     <tr th:each="client : ${clientTraffic}">
                         <td th:text="${client.ip()}"></td>
                         <td th:text="${client.location()} ?: '—'"></td>
-                        <td class="text-center" th:text="${client.sessionCount()}"></td>
+                        <td class="text-center" th:text="${#numbers.formatInteger(client.sessionCount(), 1, 'COMMA')}"></td>
                         <td class="text-center fw-semibold"
                             th:text="${client.totalTime().toMinutes()} + ':' + ${#numbers.formatInteger(client.totalTime().toSecondsPart(), 2)}"></td>
                         <td>

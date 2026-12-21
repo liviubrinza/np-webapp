@@ -1,5 +1,7 @@
 package com.brinza.notary.controller.admin;
 
+import com.brinza.notary.domain.ActType;
+import com.brinza.notary.domain.FeePayer;
 import com.brinza.notary.dto.ActTypeForm;
 import com.brinza.notary.dto.FeeGridForm;
 import com.brinza.notary.dto.FeeTaxSettingsForm;
@@ -11,7 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,18 +25,21 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Saves from the Onorarii tab's "Configurare valori" pop-up. Every action redirects back to the
- * tab with {@code config=<pop-up tab>} (and the act type being edited), so the pop-up reopens in
- * place showing the result; a rejected form is flashed back so the edits aren't lost.
+ * Configurare &gt; Onorarii: everything the Utilitare &gt; Onorarii calculator uses, in four sub-tabs
+ * (act types with their grids and extra fees, fixed-fee acts, VAT, transfer tax and OCPI). Open to
+ * ADMIN and TECHNICIAN. Every save redirects back with {@code tab=<sub-tab>} (and the act type being
+ * edited) so the page shows where the user was; a rejected form is flashed back so the edits
+ * aren't lost.
  */
 @Controller
-@RequestMapping("/admin/utilities/fees/config")
+@RequestMapping("/admin/settings/fees")
 public class FeeConfigurationAdminController {
 
     private static final Logger log = LoggerFactory.getLogger(FeeConfigurationAdminController.class);
-    private static final String REDIRECT = "redirect:/admin/utilities/fees";
+    private static final String REDIRECT = "redirect:/admin/settings/fees";
     private static final String INVALID_NUMBERS = "Toate valorile trebuie să fie numere sau date valide.";
 
     private final FeeConfigurationService feeConfigurationService;
@@ -42,6 +49,44 @@ public class FeeConfigurationAdminController {
                                            AdminActivityLogger adminActivityLogger) {
         this.feeConfigurationService = feeConfigurationService;
         this.adminActivityLogger = adminActivityLogger;
+    }
+
+    /**
+     * @param tab       sub-tab to show ({@code acts}, {@code fixed}, {@code vat}, {@code tax}); defaults to {@code acts}
+     * @param actTypeId act type shown in "Tipuri de acte"; defaults to the first
+     */
+    @GetMapping
+    public String show(@RequestParam(required = false) String tab, @RequestParam(required = false) Long actTypeId,
+                       Model model) {
+        List<ActType> actTypes = feeConfigurationService.listActTypes();
+        Long selectedActTypeId = actTypeId == null && !actTypes.isEmpty() ? actTypes.getFirst().getId() : actTypeId;
+        model.addAttribute("tab", tab);
+        model.addAttribute("actTypes", actTypes);
+        model.addAttribute("selectedActTypeId", selectedActTypeId);
+        model.addAttribute("feePayers", FeePayer.values());
+        if (selectedActTypeId != null) {
+            if (!model.containsAttribute("actTypeForm")) {
+                model.addAttribute("actTypeForm", feeConfigurationService.getActTypeForm(selectedActTypeId));
+            }
+            List<FeeGridForm> grids = feeConfigurationService.getGridForms(selectedActTypeId);
+            FeeGridForm failedGrid = (FeeGridForm) model.getAttribute("failedGridForm");
+            if (failedGrid != null) {
+                grids = grids.stream()
+                        .map(grid -> Objects.equals(grid.getId(), failedGrid.getId()) ? failedGrid : grid)
+                        .toList();
+            }
+            model.addAttribute("gridForms", grids);
+        }
+        if (!model.containsAttribute("fixedFeeActsForm")) {
+            model.addAttribute("fixedFeeActsForm", feeConfigurationService.getFixedFeeActs());
+        }
+        if (!model.containsAttribute("vatRatesForm")) {
+            model.addAttribute("vatRatesForm", feeConfigurationService.getVatRates());
+        }
+        if (!model.containsAttribute("taxSettingsForm")) {
+            model.addAttribute("taxSettingsForm", feeConfigurationService.getTaxSettings());
+        }
+        return "admin/settings/fees";
     }
 
     @PostMapping("/act-types")
@@ -178,7 +223,7 @@ public class FeeConfigurationAdminController {
     }
 
     private static String backTo(RedirectAttributes redirectAttributes, String tab) {
-        redirectAttributes.addAttribute("config", tab);
+        redirectAttributes.addAttribute("tab", tab);
         return REDIRECT;
     }
 }

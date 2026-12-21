@@ -79,13 +79,13 @@ class UtilitiesWorkflowTest {
     void seededSaleIsBrokenDownPerBuyerAndSeller() throws Exception {
         mockMvc.perform(saleOf("250000"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("2.805,00 + 0,9% × (250.000,00 − 200.000,00) = 3.255,00 lei")))
-                .andExpect(content().string(Matchers.containsString("45,00 lei")))      // archiving tariff
-                .andExpect(content().string(Matchers.containsString("693,00 lei")))     // 21% x (3255 + 45)
-                .andExpect(content().string(Matchers.containsString("375,00 lei")))
-                .andExpect(content().string(Matchers.containsString("4.368,00 lei")))   // buyer total
-                .andExpect(content().string(Matchers.containsString("2.500,00 lei")))   // 1% transfer tax
-                .andExpect(content().string(Matchers.containsString("2.520,00 lei")));  // + extras CF
+                .andExpect(content().string(Matchers.containsString("2,805.00 + 0.9% × (250,000.00 − 200,000.00) = 3,255.00 lei")))
+                .andExpect(content().string(Matchers.containsString("45.00 lei")))      // archiving tariff
+                .andExpect(content().string(Matchers.containsString("693.00 lei")))     // 21% x (3255 + 45)
+                .andExpect(content().string(Matchers.containsString("375.00 lei")))
+                .andExpect(content().string(Matchers.containsString("4,368.00 lei")))   // buyer total
+                .andExpect(content().string(Matchers.containsString("2,500.00 lei")))   // 1% transfer tax
+                .andExpect(content().string(Matchers.containsString("2,520.00 lei")));  // + extras CF
     }
 
     @Test
@@ -97,7 +97,7 @@ class UtilitiesWorkflowTest {
                         .param("kinshipExemption", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Bază pentru onorariu (coeficient 80%)")))
-                .andExpect(content().string(Matchers.containsString("= 2.805,00 lei")))
+                .andExpect(content().string(Matchers.containsString("= 2,805.00 lei")))
                 .andExpect(content().string(Matchers.containsString("rude până la gradul al III-lea")));
     }
 
@@ -106,12 +106,12 @@ class UtilitiesWorkflowTest {
         ActType antecontract = seeded("Antecontract");
         assertThat(antecontract.getArchivingFee()).isEqualByComparingTo("0");
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}", antecontract.getId()).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}", antecontract.getId()).with(csrf())
                         .param("name", "Antecontract").param("coefficientPercent", "100").param("coefficientOnFee", "true")
                         .param("legalReductionPercent", "0").param("archivingFee", "-1"))
                 .andExpect(flash().attribute("error", Matchers.containsString("arhivare")));
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}", antecontract.getId()).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}", antecontract.getId()).with(csrf())
                         .param("name", "Antecontract").param("coefficientPercent", "100").param("coefficientOnFee", "true")
                         .param("legalReductionPercent", "0").param("archivingFee", "30"))
                 .andExpect(flash().attributeExists("success"));
@@ -123,13 +123,13 @@ class UtilitiesWorkflowTest {
         ActType sale = seeded("Vânzare");
         Long gridId = sale.getGrids().getFirst().getId();
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
                         .param("effectiveFrom", "2024-01-26").param("minimumFee", "230")
                         .param("brackets[0].lowerBound", "0").param("brackets[0].upperBound", "20000")
                         .param("brackets[0].fixedAmount", "0").param("brackets[0].percentage", "2.2")
                         .param("brackets[1].lowerBound", "20001")
                         .param("brackets[1].fixedAmount", "440").param("brackets[1].percentage", "1.9"))
-                .andExpect(redirectedUrl("/admin/utilities/fees?actTypeId=" + sale.getId() + "&config=acts"))
+                .andExpect(redirectedUrl("/admin/settings/fees?actTypeId=" + sale.getId() + "&tab=acts"))
                 .andExpect(flash().attribute("error", Matchers.containsString("nu este continuă")));
     }
 
@@ -138,7 +138,7 @@ class UtilitiesWorkflowTest {
         ActType sale = seeded("Vânzare");
         Long gridId = sale.getGrids().getFirst().getId();
 
-        mockMvc.perform(post("/admin/utilities/fees/config/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
                         .param("effectiveFrom", "2024-01-26").param("minimumFee", "100")
                         .param("brackets[0].lowerBound", "0").param("brackets[0].upperBound", "1000")
                         .param("brackets[0].fixedAmount", "0").param("brackets[0].percentage", "1")
@@ -149,19 +149,37 @@ class UtilitiesWorkflowTest {
 
         // 50 + 2% x (300000 - 1000) = 6030
         mockMvc.perform(saleOf("300000"))
-                .andExpect(content().string(Matchers.containsString("= 6.030,00 lei")));
+                .andExpect(content().string(Matchers.containsString("= 6,030.00 lei")));
+    }
+
+    @Test
+    void gridSavedWithThousandsSeparatorsIsStoredAsPlainNumbers() throws Exception {
+        ActType sale = seeded("Vânzare");
+        Long gridId = sale.getGrids().getFirst().getId();
+
+        mockMvc.perform(post("/admin/settings/fees/act-types/{id}/grids/{gridId}", sale.getId(), gridId).with(csrf())
+                        .param("effectiveFrom", "2024-01-26").param("minimumFee", "1,000")
+                        .param("brackets[0].lowerBound", "0").param("brackets[0].upperBound", "100,000")
+                        .param("brackets[0].fixedAmount", "0").param("brackets[0].percentage", "1")
+                        .param("brackets[1].lowerBound", "100,000")
+                        .param("brackets[1].fixedAmount", "1,000").param("brackets[1].percentage", "0.5"))
+                .andExpect(flash().attributeExists("success"));
+
+        // 1,000 + 0.5% x (300,000 - 100,000) = 2,000 (shown in the calculator's Romanian format)
+        mockMvc.perform(saleOf("300000"))
+                .andExpect(content().string(Matchers.containsString("= 2,000.00 lei")));
     }
 
     @Test
     void editedVatHistoryAppliesByActDate() throws Exception {
-        mockMvc.perform(post("/admin/utilities/fees/config/vat").with(csrf())
+        mockMvc.perform(post("/admin/settings/fees/vat").with(csrf())
                         .param("rates[0].effectiveFrom", "2017-01-01").param("rates[0].ratePercent", "19")
                         .param("rates[1].effectiveFrom", "2026-12-01").param("rates[1].ratePercent", "25"))
-                .andExpect(redirectedUrl("/admin/utilities/fees?config=vat"));
+                .andExpect(redirectedUrl("/admin/settings/fees?tab=vat"));
 
         mockMvc.perform(saleOf("250000"))
                 .andExpect(content().string(Matchers.containsString("TVA (25%)")))
-                .andExpect(content().string(Matchers.containsString("825,00 lei"))); // 25% x (3255 + 45)
+                .andExpect(content().string(Matchers.containsString("825.00 lei"))); // 25% x (3255 + 45)
     }
 
     @Test
@@ -172,7 +190,7 @@ class UtilitiesWorkflowTest {
         mockMvc.perform(get("/admin/utilities/fees").param("act", procura).param("actDate", "2026-12-21"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString("Onorariu fix")))
-                .andExpect(content().string(Matchers.containsString("121,00 lei")))   // 100 + 21% VAT
+                .andExpect(content().string(Matchers.containsString("121.00 lei")))   // 100 + 21% VAT
                 .andExpect(content().string(Matchers.not(Matchers.containsString("id=\"sellerBreakdown\""))));
     }
 

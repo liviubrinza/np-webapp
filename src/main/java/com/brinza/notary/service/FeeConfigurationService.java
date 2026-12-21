@@ -36,7 +36,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Configurare valori (Utilitare &gt; Onorarii): act types with their dated grids and extra fees,
+ * Configurare &gt; Onorarii (values for the Utilitare &gt; Onorarii calculator): act types with their dated grids and extra fees,
  * fixed-fee acts, the VAT history and the transfer-tax/OCPI rates. Everything the calculator uses
  * is edited here rather than hard-coded, since the official grids and rates change. Validation
  * failures are {@link IllegalArgumentException}s carrying a user-facing (Romanian) message.
@@ -429,9 +429,9 @@ public class FeeConfigurationService {
         return amount.multiply(percent).divide(HUNDRED);
     }
 
-    /** Romanian money format for messages: 1.234,50 lei. */
+    /** App-wide money format for messages: 1,234.50 lei (see {@code GroupedNumberBindingAdvice}). */
     static String formatLei(BigDecimal amount) {
-        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("ro-RO")));
+        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
         format.setRoundingMode(RoundingMode.HALF_UP);
         return format.format(amount) + " lei";
     }

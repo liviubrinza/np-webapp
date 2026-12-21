@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Configurare valori &gt; Tipuri de acte: an act type's own settings and extra fees. */
+/** Configurare &gt; Onorarii &gt; Tipuri de acte: an act type's own settings and extra fees. */
 public class ActTypeForm {
 
     private String name;

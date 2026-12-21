@@ -172,6 +172,16 @@ DB only stores metadata and the relative path.
   (`minDate`, `disable`, `onChange`…) — never the shared options, and never a
   native `<input type="date">`, whose first day of week comes from the browser
   instead (`SharedDatePickerConfigurationTest` guards both)
+- Numbers are always written `1,234,567.89` — `,` groups thousands, `.` separates decimals —
+  everywhere in the app (admin and public, every language, any browser locale). Templates use
+  `#numbers.formatDecimal(x, 1, 'COMMA', <n>, 'POINT')` / `#numbers.formatInteger(x, 1, 'COMMA')`;
+  percentages print `x.stripTrailingZeros().toPlainString()`; JS uses `Intl.NumberFormat('en-US')`
+  and Chart.js `locale: 'en-US'`; Java messages use `FeeConfigurationService.formatLei`. Numeric
+  inputs are never `type="number"`: they are `type="text"` + `js-number` (+ `data-decimals`,
+  `data-max-integer`) with `@{/js/number-input.js}` loaded, and `GroupedNumberBindingAdvice`
+  strips the commas server-side for `BigDecimal`/`Integer`/`int`. Not quantities, so not grouped:
+  ids, times (`09:30`, `mm:ss`), phone numbers, TOTP codes, map coordinates.
+  `NumberFormattingConventionTest` guards all of this
 - Keep colours and repeated layout values in `style.css` (brand tokens live in
   `:root`); inline `style="..."` is for values Thymeleaf computes per element,
   such as the timeline block offsets
@@ -291,7 +301,13 @@ below was added on top of the original numbered plan.
       `AdminUser` (**default `admin`/`admin` — change before real
       deployment**, via `admin-users.yml`/`AdminUserSeeder`, create-missing-only).
       Extended well beyond original scope:
-      - `AdminRole`; admin user management screen (`AdminUserAdminController`,
+      - `AdminRole` — three roles (stored by name, no migration needed to add one):
+        `TECHNICIAN` (everything), `ADMIN` (all but the TECHNICIAN-only Utilizatori Admin,
+        Configurare > Sistem/Servicii and Statistici > Trafic/Activitate/Loguri), and
+        `UTILIZATOR` (day-to-day staff: Calendar, Programări, Utilitare and their own Profil
+        only — Configurare and Statistici are hidden in the navbar *and* 403 in `SecurityConfig`;
+        `UtilizatorRoleWorkflowTest`). Every role lands on the Calendar after login.
+      - Admin user management screen (`AdminUserAdminController`,
         CRUD + change-password, `AdminUserManagementService`); session
         tracking (`AdminSessionListener`/`AdminSessionRegistry`); last-login
         tracking (`AdminLoginTracker`); correlation-ID filters
@@ -500,7 +516,7 @@ the initial default.
 Beyond spec: public-facing maintenance/notice banner, configured from a new
 **Notificare** tab on the Configurare page (`/admin/settings/notification`,
 own `admin/settings/notification.html`) — unlike **Sistem**/**Servicii**,
-this one tab is open to ADMIN as well as TECHNICIAN (`SecurityConfig`,
+this tab (like **Onorarii**, see Utilitare below) is open to ADMIN as well as TECHNICIAN (`SecurityConfig`,
 `settingsNav` fragment gates each tab's `<li>` individually via
 `sec:authorize`). Same `SystemSettings` cache/persist pattern as
 `mailEnabled`, extended with `notification.enabled`/`notification.message`/
@@ -587,7 +603,7 @@ time step blocks replay; wrong codes feed `LoginAttemptService`'s lockout.
   re-entering the password would reset the failure count between wrong codes (unlimited
   guesses) and log a login that never completed. The filter publishes its own success event
   once the code is accepted.
-- Lost phone: TECHNICIAN can disable an ADMIN's TOTP (`POST /admin/users/{id}/totp/disable`);
+- Lost phone: TECHNICIAN can disable an ADMIN's or UTILIZATOR's TOTP (`POST /admin/users/{id}/totp/disable`);
   deliberately not for TECHNICIAN accounts — those are reset in the DB (README).
 - Tests: `TotpLoginWorkflowTest` (non-`@Transactional`, like
   `LoginAttemptServicePersistenceTest`), `TotpTest`, `TotpServiceTest`, `TotpSecretCipherTest`.
@@ -613,11 +629,15 @@ TECHNICIAN, tabs via `utilitiesNav`):
     trusted only by the BNR client, on top of Java's default CAs; it's the root, not BNR's leaf, so
     BNR's renewals need nothing. Root valid until 2042-02-06. Reproduce locally with a copy of
     cacerts minus certSIGN passed as `-Djavax.net.ssl.trustStore`.
-- **Onorarii** — calculator built to the notary's 22-point spec (`NotaryFeeService`), configured
-  entirely from a "Configurare valori" Bootstrap pop-up at the bottom of the tab
-  (`FeeConfigurationService`, saves via `FeeConfigurationAdminController` under
-  `/admin/utilities/fees/config/**`, which redirect back with `?config=<tab>` so the pop-up
-  reopens; rejected forms are flashed back). Data:
+- **Onorarii** — calculator built to the notary's 22-point spec (`NotaryFeeService`). Its values
+  are configured in **Configurare > Onorarii** (`/admin/settings/fees`, `admin/settings/fees.html`,
+  tab right after Notificare, ADMIN + TECHNICIAN via an exact-match `SecurityConfig` rule ahead of
+  the TECHNICIAN-only `/admin/settings/**`), with four sub-tabs: Tipuri de acte, Acte cu onorariu
+  fix, TVA, Impozit și OCPI (`FeeConfigurationService`, `FeeConfigurationAdminController`; saves
+  redirect back with `?tab=<sub-tab>&actTypeId=…`, rejected forms are flashed back). This moved
+  there from a "Configurare valori" pop-up on the calculator tab, on request. The add/remove-row
+  script both pages share is `static/js/dynamic-rows.js`. Numbers follow the app-wide `1,234.56` convention (see
+  Conventions; `data-decimals` 2 for lei, 4 for %, 0 for years). Data:
   `act_types` (coefficient + per-act flags for where it applies — fee/tax/OCPI — transfer tax,
   kinship exemption, OCPI, legal-reduction %), dated `fee_grids` + `fee_grid_brackets`,
   `act_type_extra_fees` (with payer), `fixed_fee_acts`, dated `vat_rates`, and `fees.*`

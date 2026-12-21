@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Configurare valori &gt; Tipuri de acte: one dated grid of an act type. */
+/** Configurare &gt; Onorarii &gt; Tipuri de acte: one dated grid of an act type. */
 public class FeeGridForm {
 
     private Long id;

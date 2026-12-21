@@ -1,6 +1,6 @@
 # Initial configuration for the Utilitare > Onorarii calculator. Only used to create values that
 # don't exist yet on startup (settings by key, act types and fixed-fee acts by name, VAT history
-# while empty) - the "Configurare valori" pop-up is the live source of truth from then on, so
+# while empty) - the Configurare > Onorarii page is the live source of truth from then on, so
 # editing this file has no effect once a value has been created.
 #
 # PLACEHOLDER VALUES, to be checked by the notary:

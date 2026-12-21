@@ -63,7 +63,7 @@
     <form th:if="${admin.locked()}" th:action="@{/admin/users/{id}/unlock(id=${admin.id()})}" method="post" class="d-inline">
         <button type="submit" class="btn btn-outline-danger btn-sm">Deblochează</button>
     </form>
-    <form th:if="${admin.totpEnabled() and admin.role().name() == 'ADMIN'}"
+    <form th:if="${admin.totpEnabled() and admin.role().name() != 'TECHNICIAN'}"
           th:action="@{/admin/users/{id}/totp/disable(id=${admin.id()})}" method="post" class="d-inline"
           onsubmit="return confirm('Dezactivați autentificarea în doi pași pentru acest cont?');">
         <button type="submit" class="btn btn-outline-danger btn-sm">Dezactivează 2FA</button>

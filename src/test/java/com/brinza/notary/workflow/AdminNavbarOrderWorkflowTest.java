@@ -53,6 +53,12 @@ class AdminNavbarOrderWorkflowTest {
     }
 
     @Test
+    @WithMockUser(roles = "UTILIZATOR")
+    void utilizatorSeesOnlyCalendarProgramariAndUtilitare() throws Exception {
+        assertThat(navbarLinks()).containsExactly("Calendar", "Programări", "Utilitare");
+    }
+
+    @Test
     @WithMockUser(roles = "ADMIN")
     void adminHomeIsTheCalendar() throws Exception {
         mockMvc.perform(get("/admin")).andExpect(redirectedUrl("/admin/calendar"));
