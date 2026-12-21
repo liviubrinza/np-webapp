@@ -291,6 +291,11 @@ a:hover {
     width: auto;
 }
 
+/* Utilitare > Curs valutar: sized for "12,345,678.123" (8 integer digits with ',' grouping, 3 fractional), plus the currency suffix */
+.exchange-amount-group {
+    width: 11rem;
+}
+
 /* Admin calendar — per-day appointment-load indicator */
 .flatpickr-day.day-status-free {
     background: #1b7430 !important;

@@ -1,0 +1,72 @@
+# Initial configuration for the Utilitare > Onorarii calculator. Only used to create values that
+# don't exist yet on startup (settings by key, act types and fixed-fee acts by name, VAT history
+# while empty) - the "Configurare valori" pop-up is the live source of truth from then on, so
+# editing this file has no effect once a value has been created.
+#
+# PLACEHOLDER VALUES, to be checked by the notary:
+# - default-grid is the OMJ 177/C/2024 (Anexa 2) minimum-fee grid for SALES; every act type
+#   starts with a copy of it until its own grid is entered.
+# - Fixed-fee amounts and extra fees are illustrative only.
+# - archiving-fee (tarif administrare, păstrare și arhivare, VAT applies) is 45 lei as on
+#   notari.pro, which doesn't charge it on antecontracts.
+# - VAT 19% from 2017-01-01, 21% from 2025-08-01 (Legea 141/2025); transfer tax per Codul fiscal
+#   art. 111 (3% held up to 3 years, 1% above); OCPI 0.15% individuals, 0.5% legal entities.
+app:
+  fee-schedule:
+    transfer-tax-short-percent: 3
+    transfer-tax-long-percent: 1
+    holding-years-threshold: 3
+    ocpi-individual-percent: 0.15
+    ocpi-legal-entity-percent: 0.5
+    vat-rates:
+      - { effective-from: "2017-01-01", rate-percent: 19 }
+      - { effective-from: "2025-08-01", rate-percent: 21 }
+    fixed-fee-acts:
+      - { name: "Procură", amount: 100 }
+      - { name: "Declarație", amount: 80 }
+      - { name: "Testament", amount: 300 }
+    default-grid:
+      effective-from: "2024-01-26"
+      minimum-fee: 230
+      brackets:
+        - { lower-bound: 0, upper-bound: 20000, fixed-amount: 0, percentage: 2.2 }
+        - { lower-bound: 20000, upper-bound: 35000, fixed-amount: 440, percentage: 1.9 }
+        - { lower-bound: 35000, upper-bound: 65000, fixed-amount: 725, percentage: 1.6 }
+        - { lower-bound: 65000, upper-bound: 100000, fixed-amount: 1205, percentage: 1.5 }
+        - { lower-bound: 100000, upper-bound: 200000, fixed-amount: 1705, percentage: 1.1 }
+        - { lower-bound: 200000, upper-bound: 600000, fixed-amount: 2805, percentage: 0.9 }
+        - { lower-bound: 600000, fixed-amount: 6405, percentage: 0.6 }
+    act-types:
+      - name: "Vânzare"
+        archiving-fee: 45
+        coefficient-on-fee: true
+        transfer-tax-applicable: true
+        ocpi-applicable: true
+        extra-fees:
+          - { name: "Extras CF pentru autentificare", amount: 20, payer: SELLER }
+      - name: "Donație"
+        archiving-fee: 45
+        coefficient-on-fee: true
+        transfer-tax-applicable: true
+        kinship-exemption-allowed: true
+        ocpi-applicable: true
+        extra-fees:
+          - { name: "Extras CF pentru autentificare", amount: 20, payer: SELLER }
+      - name: "Donație cu uzufruct viager"
+        archiving-fee: 45
+        coefficient-percent: 80
+        coefficient-on-fee: true
+        transfer-tax-applicable: true
+        kinship-exemption-allowed: true
+        ocpi-applicable: true
+        extra-fees:
+          - { name: "Extras CF pentru autentificare", amount: 20, payer: SELLER }
+      - name: "Ipotecă"
+        archiving-fee: 45
+        coefficient-on-fee: true
+      - name: "Partaj"
+        archiving-fee: 45
+        coefficient-on-fee: true
+        ocpi-applicable: true
+      - name: "Antecontract"
+        coefficient-on-fee: true

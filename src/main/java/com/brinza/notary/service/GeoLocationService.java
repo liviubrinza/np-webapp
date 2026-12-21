@@ -21,8 +21,8 @@ import java.util.function.Consumer;
  * the result is handed to a caller-supplied callback so {@link TrafficStatsService} can attach it
  * to that IP's in-memory session entry whenever it arrives.
  *
- * <p>This is the app's only outbound HTTP dependency - production deployments need firewall
- * clearance for outgoing traffic to ip-api.com (see README.md).
+ * <p>One of the app's two outbound HTTP dependencies (with {@link ExchangeRateService}) -
+ * production deployments need firewall clearance for outgoing traffic to ip-api.com (see README.md).
  */
 @Service
 public class GeoLocationService {

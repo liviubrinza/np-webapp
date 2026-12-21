@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ro" xmlns:th="http://www.thymeleaf.org" th:data-bs-theme="${adminTheme}">
+<head th:replace="~{admin/fragments :: head('Utilitare', ~{})}"></head>
+<body>
+
+<nav th:replace="~{admin/fragments :: navbar}"></nav>
+
+<main class="container my-4" style="max-width: 900px;">
+    <h1 class="h3 mb-4">Utilitare</h1>
+
+    <div th:replace="~{admin/fragments :: utilitiesNav('exchange-rates')}"></div>
+
+    <div th:replace="~{admin/fragments :: flashAlerts}"></div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Curs valutar BNR</span>
+            <form th:action="@{/admin/utilities/exchange-rates/refresh}" method="post" class="mb-0">
+                <button type="submit" class="btn btn-primary btn-sm">Actualizează</button>
+            </form>
+        </div>
+        <div class="card-body">
+            <div th:if="${exchangeRates == null}" class="alert alert-warning mb-0">
+                Cursul BNR nu a putut fi încărcat momentan. Încercați din nou mai târziu.
+            </div>
+            <th:block th:if="${exchangeRates != null}">
+                <p class="text-muted mb-3">
+                    Curs de referință publicat pentru
+                    <strong th:text="${#temporals.format(exchangeRates.date(), 'dd.MM.yyyy')}">18.12.2026</strong>
+                </p>
+                <table class="table align-middle mb-3">
+                    <thead>
+                    <tr>
+                        <th>Monedă</th>
+                        <th class="text-center">Valoare în lei (RON)</th>
+                        <th class="text-center">Sumă</th>
+                        <th class="text-end">Sumă în RON</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${exchangeRates.rates()}" class="exchange-row"
+                        th:data-rate="${r.rate()}" th:data-multiplier="${r.multiplier()}">
+                        <td th:text="${r.multiplier()} + ' ' + ${r.currency()}">1 EUR</td>
+                        <td class="text-center fw-semibold"
+                            th:text="${#numbers.formatDecimal(r.rate(), 1, 'POINT', 4, 'COMMA')}">5,0000</td>
+                        <td>
+                            <div class="input-group input-group-sm exchange-amount-group mx-auto">
+                                <input type="text" class="form-control text-center exchange-amount" inputmode="decimal"
+                                       maxlength="14" autocomplete="off" placeholder="0.000"
+                                       th:aria-label="'Sumă în ' + ${r.currency()}"/>
+                                <span class="input-group-text" th:text="${r.currency()}">EUR</span>
+                            </div>
+                        </td>
+                        <td class="text-end fw-semibold exchange-result">—</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="form-text mb-0">
+                    Sursa: Banca Națională a României. Cursul se publică în fiecare zi bancară, după ora 13:00.
+                </p>
+            </th:block>
+        </div>
+    </div>
+</main>
+
+<script>
+    // Converts as the user types: amount x rate / multiplier (BNR quotes e.g. HUF per 100 units).
+    var ronFormat = new Intl.NumberFormat('ro-RO', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    var MAX_INTEGER_DIGITS = 8;
+    var MAX_FRACTION_DIGITS = 3;
+
+    // Formats as 1,234,567.890: digits and the first '.' are kept (capped at 8 integer / 3
+    // fractional digits), and ',' thousands separators are inserted - a typed ',' is dropped.
+    function formatAmount(raw) {
+        var cleaned = raw.replace(/[^0-9.]/g, '');
+        var dotIndex = cleaned.indexOf('.');
+        var integerDigits = (dotIndex < 0 ? cleaned : cleaned.slice(0, dotIndex)).slice(0, MAX_INTEGER_DIGITS);
+        var grouped = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        if (dotIndex < 0) {
+            return grouped;
+        }
+        return grouped + '.' + cleaned.slice(dotIndex + 1).replace(/\./g, '').slice(0, MAX_FRACTION_DIGITS);
+    }
+
+    // Number of digits/'.' before position, so the caret stays put while commas shift around it.
+    function significantCharsBefore(text, position) {
+        return text.slice(0, position).replace(/[^0-9.]/g, '').length;
+    }
+
+    function positionAfterSignificantChars(text, count) {
+        var seen = 0;
+        for (var i = 0; i < text.length && seen < count; i++) {
+            if (/[0-9.]/.test(text.charAt(i))) {
+                seen++;
+            }
+            if (seen === count) {
+                return i + 1;
+            }
+        }
+        return count === 0 ? 0 : text.length;
+    }
+
+    document.querySelectorAll('.exchange-row').forEach(function (row) {
+        var rate = parseFloat(row.dataset.rate);
+        var multiplier = parseInt(row.dataset.multiplier, 10);
+        var input = row.querySelector('.exchange-amount');
+        var result = row.querySelector('.exchange-result');
+        input.addEventListener('input', function () {
+            var formatted = formatAmount(input.value);
+            if (formatted !== input.value) {
+                var keep = significantCharsBefore(input.value, input.selectionStart);
+                input.value = formatted;
+                var caret = positionAfterSignificantChars(formatted, keep);
+                input.setSelectionRange(caret, caret);
+            }
+            var amount = parseFloat(formatted.replace(/,/g, ''));
+            result.textContent = isNaN(amount) ? '—' : ronFormat.format(amount * rate / multiplier) + ' lei';
+        });
+    });
+</script>
+
+</body>
+</html>

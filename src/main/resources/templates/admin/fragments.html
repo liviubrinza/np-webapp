@@ -25,21 +25,24 @@
         <div class="collapse navbar-collapse" id="adminNavbarNav">
             <ul class="navbar-nav flex-lg-row me-auto">
                 <li class="nav-item me-lg-3">
+                    <a class="nav-link" th:href="@{/admin/calendar}">Calendar</a>
+                </li>
+                <li class="nav-item me-lg-3">
                     <a class="nav-link" th:href="@{/admin/appointments}">Programări<span
                             th:if="${hasPendingAppointments}" class="ms-1 fw-bold pending-badge"
                             title="Există programări în așteptare">!</span></a>
                 </li>
-                <li class="nav-item me-lg-3">
-                    <a class="nav-link" th:href="@{/admin/calendar}">Calendar</a>
+                <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
+                    <a class="nav-link" th:href="@{/admin/utilities}">Utilitare</a>
+                </li>
+                <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
+                    <a class="nav-link" th:href="@{/admin/settings/notification}">Configurare</a>
                 </li>
                 <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
                     <a class="nav-link" th:href="@{/admin/statistics}">Statistici</a>
                 </li>
                 <li class="nav-item me-lg-3" sec:authorize="hasRole('TECHNICIAN')">
                     <a class="nav-link" th:href="@{/admin/users}">Utilizatori Admin</a>
-                </li>
-                <li class="nav-item me-lg-3" sec:authorize="hasAnyRole('ADMIN', 'TECHNICIAN')">
-                    <a class="nav-link" th:href="@{/admin/settings/notification}">Configurare</a>
                 </li>
             </ul>
             <div class="dropdown user-menu">
@@ -100,6 +103,17 @@
     <li class="nav-item" sec:authorize="hasRole('TECHNICIAN')">
         <a class="nav-link" th:classappend="${active == 'logs'} ? 'active'"
            th:href="@{/admin/statistics/logs}">Loguri</a>
+    </li>
+</ul>
+
+<ul th:fragment="utilitiesNav(active)" class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${active == 'exchange-rates'} ? 'active'"
+           th:href="@{/admin/utilities/exchange-rates}">Curs valutar</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${active == 'fees'} ? 'active'"
+           th:href="@{/admin/utilities/fees}">Onorarii</a>
     </li>
 </ul>
 

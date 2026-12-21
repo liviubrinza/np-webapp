@@ -47,11 +47,16 @@ against PostgreSQL (`docker` profile).
 ## Outbound Network Access
 
 The admin Statistics > Traffic page resolves each visitor IP's approximate (city-level)
-location via a background call to `http://ip-api.com` (`GeoLocationService`). This is the
-app's only outbound HTTP dependency. In a production environment, the firewall/network
-policy must allow outgoing traffic from the app to `ip-api.com` on port 80 (plain HTTP -
-the free tier doesn't offer HTTPS), or these lookups will simply time out and locations
-will stay unresolved (shown as `—` in the table) - nothing else is affected.
+location via a background call to `http://ip-api.com` (`GeoLocationService`). In a
+production environment, the firewall/network policy must allow outgoing traffic from the app
+to `ip-api.com` on port 80 (plain HTTP - the free tier doesn't offer HTTPS), or these lookups
+will simply time out and locations will stay unresolved (shown as `—` in the table) - nothing
+else is affected.
+
+The admin Utilitare > Curs valutar tab loads the National Bank of Romania's daily reference
+rates from `https://curs.bnr.ro/nbrfxrates.xml` (`ExchangeRateService`, cached for an hour), so
+outgoing traffic to `curs.bnr.ro` on port 443 must be allowed too; otherwise that tab shows a
+"could not be loaded" message and nothing else is affected.
 
 ## Two-Factor Authentication (TOTP)
 
