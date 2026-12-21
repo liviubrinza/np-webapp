@@ -14,13 +14,23 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.StringReader;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -45,6 +55,8 @@ public class ExchangeRateService {
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     static final List<String> CURRENCIES = List.of("EUR", "USD", "HUF");
     static final Duration CACHE_DURATION = Duration.ofHours(1);
+    /** certSIGN ROOT CA G2, SHA-256 65:7C:FE:2F:A7:3F:AA:38:46:25:71:F3:32:A2:36:3A:46:FC:E7:02:09:51:71:07:02:CD:FB:B6:EE:DA:33:05. */
+    static final String BNR_ROOT_CA = "/certs/certsign-root-ca-g2.pem";
 
     private final RestClient restClient;
     private final Clock clock;
@@ -60,13 +72,75 @@ public class ExchangeRateService {
     }
 
     private static RestClient defaultRestClient() {
-        JdkClientHttpRequestFactory requestFactory =
-                new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(TIMEOUT).build());
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(TIMEOUT)
+                .sslContext(bnrSslContext())
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(TIMEOUT);
         return RestClient.builder()
                 .baseUrl("https://curs.bnr.ro")
                 .requestFactory(requestFactory)
                 .build();
+    }
+
+    /**
+     * TLS for this client only: Java's default trusted CAs plus {@link #BNR_ROOT_CA}.
+     * {@code curs.bnr.ro}'s chain ends at the Romanian "certSIGN ROOT CA G2" (valid until 2042),
+     * which operating-system CA lists include but the JDK's own {@code cacerts} does not - so on a
+     * JDK using its built-in list (e.g. Temurin on Windows, the eclipse-temurin Docker image)
+     * every fetch failed with "PKIX path building failed". Trusting the root, not BNR's own
+     * certificate, means BNR's routine certificate renewals need no change here.
+     */
+    private static SSLContext bnrSslContext() {
+        try {
+            TrustManagerFactory trustManagerFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            trustManagerFactory.init(bnrTrustStore(defaultTrustedCas()));
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, trustManagerFactory.getTrustManagers(), null);
+            return sslContext;
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Could not set up TLS for the BNR exchange-rate client", e);
+        }
+    }
+
+    /** The CAs Java trusts by default (whatever {@code cacerts} / {@code javax.net.ssl.trustStore} provides). */
+    private static List<X509Certificate> defaultTrustedCas() throws GeneralSecurityException {
+        TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        factory.init((KeyStore) null);
+        List<X509Certificate> cas = new ArrayList<>();
+        for (TrustManager trustManager : factory.getTrustManagers()) {
+            if (trustManager instanceof X509TrustManager x509) {
+                cas.addAll(List.of(x509.getAcceptedIssuers()));
+            }
+        }
+        return cas;
+    }
+
+    /** A trust store holding {@code defaultCas} plus the bundled certSIGN root. */
+    static KeyStore bnrTrustStore(List<X509Certificate> defaultCas) throws GeneralSecurityException {
+        KeyStore trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
+        try {
+            trustStore.load(null, null);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not create an empty trust store", e);
+        }
+        for (int i = 0; i < defaultCas.size(); i++) {
+            trustStore.setCertificateEntry("default-" + i, defaultCas.get(i));
+        }
+        trustStore.setCertificateEntry("certsign-root-ca-g2", bnrRootCa());
+        return trustStore;
+    }
+
+    static X509Certificate bnrRootCa() throws CertificateException {
+        try (InputStream pem = ExchangeRateService.class.getResourceAsStream(BNR_ROOT_CA)) {
+            if (pem == null) {
+                throw new IllegalStateException("Missing bundled certificate " + BNR_ROOT_CA);
+            }
+            return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(pem);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read bundled certificate " + BNR_ROOT_CA, e);
+        }
     }
 
     /** Current EUR/USD/HUF rates, or empty if BNR couldn't be reached or answered unexpectedly. */

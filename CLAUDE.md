@@ -606,6 +606,13 @@ TECHNICIAN, tabs via `utilitiesNav`):
   In-page "Sumă"/"Sumă în RON" converter columns (plain JS, no submit). Gotcha: the long-documented
   `www.bnr.ro/nbrfxrates.xml` now 302-redirects to the HTML homepage. HUF is quoted per 100
   (`multiplier` attribute), shown as "100 HUF". Parser refuses DOCTYPEs (XXE).
+  - Gotcha (hit on the Windows server: "PKIX path building failed"): BNR's chain ends at the
+    Romanian "certSIGN ROOT CA G2", present in OS CA lists (so it worked on Linux, whose JDK uses
+    `/etc/ssl/certs/java/cacerts`) but not in the JDK's own `cacerts` (Temurin on Windows, the
+    eclipse-temurin Docker image). The root is bundled in `certs/certsign-root-ca-g2.pem` and
+    trusted only by the BNR client, on top of Java's default CAs; it's the root, not BNR's leaf, so
+    BNR's renewals need nothing. Root valid until 2042-02-06. Reproduce locally with a copy of
+    cacerts minus certSIGN passed as `-Djavax.net.ssl.trustStore`.
 - **Onorarii** — calculator built to the notary's 22-point spec (`NotaryFeeService`), configured
   entirely from a "Configurare valori" Bootstrap pop-up at the bottom of the tab
   (`FeeConfigurationService`, saves via `FeeConfigurationAdminController` under
