@@ -61,6 +61,17 @@ class ServiceCrudWorkflowTest {
     }
 
     @Test
+    void groupedDurationBindsWithoutItsThousandsSeparator() throws Exception {
+        var request = post("/admin/settings/services").with(csrf());
+        formParams("workflow-long-service").forEach((name, value) ->
+                request.param(name, name.equals("durationMinutes") ? "1,200" : value));
+
+        mockMvc.perform(request).andExpect(redirectedUrl("/admin/settings/services"));
+
+        assertThat(serviceRepository.findByCode("workflow-long-service").orElseThrow().getDurationMinutes()).isEqualTo(1200);
+    }
+
+    @Test
     void createDuplicateCodeRedisplaysFormAndDoesNotDuplicate() throws Exception {
         serviceRepository.save(serviceWithCode("existing-code"));
 

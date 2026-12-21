@@ -429,9 +429,9 @@ public class FeeConfigurationService {
         return amount.multiply(percent).divide(HUNDRED);
     }
 
-    /** Romanian money format for messages: 1.234,50 lei. */
+    /** App-wide money format for messages: 1,234.50 lei (see {@code GroupedNumberBindingAdvice}). */
     static String formatLei(BigDecimal amount) {
-        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.forLanguageTag("ro-RO")));
+        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.ENGLISH));
         format.setRoundingMode(RoundingMode.HALF_UP);
         return format.format(amount) + " lei";
     }

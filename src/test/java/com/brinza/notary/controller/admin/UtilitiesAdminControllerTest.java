@@ -71,9 +71,9 @@ class UtilitiesAdminControllerTest {
                 .andExpect(view().name("admin/utilities/exchange-rates"))
                 .andExpect(content().string(Matchers.containsString("18.12.2026")))
                 .andExpect(content().string(Matchers.containsString("1 EUR")))
-                .andExpect(content().string(Matchers.containsString("5,3491")))
+                .andExpect(content().string(Matchers.containsString("5.3491")))
                 .andExpect(content().string(Matchers.containsString("100 HUF")))
-                .andExpect(content().string(Matchers.containsString("1,4616")))
+                .andExpect(content().string(Matchers.containsString("1.4616")))
                 // the in-page converter reads each row's raw rate and multiplier
                 .andExpect(content().string(Matchers.containsString("data-rate=\"1.4616\" data-multiplier=\"100\"")))
                 .andExpect(content().string(Matchers.containsString("Sumă în RON")))
@@ -149,15 +149,15 @@ class UtilitiesAdminControllerTest {
         mockMvc.perform(get("/admin/utilities/fees").param("act", "act-1").param("declaredPrice", "250000")
                         .param("actDate", "2026-12-21"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(Matchers.containsString("200.000,00 – 600.000,00 lei")))
+                .andExpect(content().string(Matchers.containsString("200,000.00 – 600,000.00 lei")))
                 .andExpect(content().string(Matchers.containsString(
-                        "2.805,00 + 0,9% × (250.000,00 − 200.000,00) = 3.255,00 lei")))
+                        "2,805.00 + 0.9% × (250,000.00 − 200,000.00) = 3,255.00 lei")))
                 .andExpect(content().string(Matchers.containsString("Tarif administrare și arhivare")))
                 .andExpect(content().string(Matchers.containsString("TVA (21%)")))
-                .andExpect(content().string(Matchers.containsString("Intabulare OCPI (0,15% din 250.000,00)")))
-                .andExpect(content().string(Matchers.containsString("4.368,00 lei")))
+                .andExpect(content().string(Matchers.containsString("Intabulare OCPI (0.15% din 250,000.00)")))
+                .andExpect(content().string(Matchers.containsString("4,368.00 lei")))
                 .andExpect(content().string(Matchers.containsString("Extras CF pentru autentificare")))
-                .andExpect(content().string(Matchers.containsString("2.520,00 lei")));
+                .andExpect(content().string(Matchers.containsString("2,520.00 lei")));
     }
 
     @Test

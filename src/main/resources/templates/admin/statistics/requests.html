@@ -45,11 +45,11 @@
                     <tbody>
                     <tr th:each="m : ${monthlyStats}">
                         <td class="text-capitalize" th:text="${#temporals.format(m.month(), 'MMMM yyyy')}"></td>
-                        <td class="text-center"><span class="badge bg-warning text-dark" th:text="${m.pending()}"></span></td>
-                        <td class="text-center"><span class="badge bg-success" th:text="${m.confirmed()}"></span></td>
-                        <td class="text-center"><span class="badge bg-danger" th:text="${m.cancelled()}"></span></td>
-                        <td class="text-center"><span class="badge bg-secondary" th:text="${m.completed()}"></span></td>
-                        <td class="text-center fw-semibold" th:text="${m.total()}"></td>
+                        <td class="text-center"><span class="badge bg-warning text-dark" th:text="${#numbers.formatInteger(m.pending(), 1, 'COMMA')}"></span></td>
+                        <td class="text-center"><span class="badge bg-success" th:text="${#numbers.formatInteger(m.confirmed(), 1, 'COMMA')}"></span></td>
+                        <td class="text-center"><span class="badge bg-danger" th:text="${#numbers.formatInteger(m.cancelled(), 1, 'COMMA')}"></span></td>
+                        <td class="text-center"><span class="badge bg-secondary" th:text="${#numbers.formatInteger(m.completed(), 1, 'COMMA')}"></span></td>
+                        <td class="text-center fw-semibold" th:text="${#numbers.formatInteger(m.total(), 1, 'COMMA')}"></td>
                     </tr>
                     <tr th:if="${monthlyStats.isEmpty()}">
                         <td colspan="6" class="text-muted text-center py-4">Nicio programare nu corespunde acestor filtre.</td>
@@ -93,6 +93,8 @@
                 ]
             },
             options: {
+                // App-wide number format (1,234.5), not the browser's locale.
+                locale: 'en-US',
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {

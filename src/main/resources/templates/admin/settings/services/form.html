@@ -22,7 +22,8 @@
             </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">Durată (minute)</label>
-                <input type="number" th:field="*{durationMinutes}" class="form-control"/>
+                <input type="text" inputmode="numeric" autocomplete="off" th:field="*{durationMinutes}" class="form-control js-number"
+                       data-decimals="0" data-max-integer="4"/>
                 <div class="text-danger small" th:if="${#fields.hasErrors('durationMinutes')}" th:errors="*{durationMinutes}"></div>
             </div>
         </div>
@@ -84,5 +85,6 @@
     </form>
 </main>
 
+<script th:src="@{/js/number-input.js}"></script>
 </body>
 </html>

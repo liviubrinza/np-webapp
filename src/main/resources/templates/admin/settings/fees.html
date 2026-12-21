@@ -69,20 +69,20 @@
                                 </div>
                                 <div class="col-md-4">
                                     <label for="legalReductionPercentInput" class="form-label">Reducere prevăzută de lege (%)</label>
-                                    <input type="number" class="form-control" id="legalReductionPercentInput"
-                                           name="legalReductionPercent" min="0" max="100" step="any" required
-                                           th:value="*{legalReductionPercent}"/>
+                                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="legalReductionPercentInput"
+                                           name="legalReductionPercent" required
+                                           th:value="*{legalReductionPercent}" data-decimals="4" data-max-integer="3"/>
                                 </div>
                                 <div class="col-md-4">
                                     <label for="archivingFee" class="form-label">Tarif administrare și arhivare (lei)</label>
-                                    <input type="number" class="form-control" id="archivingFee" name="archivingFee"
-                                           min="0" step="any" required th:value="*{archivingFee}"/>
+                                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="archivingFee" name="archivingFee"
+                                           required th:value="*{archivingFee}" data-decimals="2" data-max-integer="12"/>
                                     <div class="form-text">Se adaugă la onorariu, înainte de TVA.</div>
                                 </div>
                                 <div class="col-md-4">
                                     <label for="coefficientPercent" class="form-label">Coeficient bază de calcul (%)</label>
-                                    <input type="number" class="form-control" id="coefficientPercent" name="coefficientPercent"
-                                           min="0" max="100" step="any" required th:value="*{coefficientPercent}"/>
+                                    <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="coefficientPercent" name="coefficientPercent"
+                                           required th:value="*{coefficientPercent}" data-decimals="4" data-max-integer="3"/>
                                 </div>
                                 <div class="col-md-8">
                                     <span class="form-label d-block">Coeficientul se aplică la</span>
@@ -138,8 +138,8 @@
                                 <tr th:each="fee, stat : *{extraFees}">
                                     <td><input type="text" class="form-control form-control-sm" maxlength="100" required
                                                th:name="'extraFees[' + ${stat.index} + '].name'" th:value="${fee.name}"/></td>
-                                    <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
-                                               th:name="'extraFees[' + ${stat.index} + '].amount'" th:value="${fee.amount}"/></td>
+                                    <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required
+                                               th:name="'extraFees[' + ${stat.index} + '].amount'" th:value="${fee.amount}" data-decimals="2" data-max-integer="12"/></td>
                                     <td>
                                         <select class="form-select form-select-sm" th:name="'extraFees[' + ${stat.index} + '].payer'">
                                             <option th:each="p : ${feePayers}" th:value="${p.name()}" th:text="${p.displayName}"
@@ -180,8 +180,8 @@
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label" th:for="'gridMinimumFee' + ${grid.id}">Onorariu minim (lei)</label>
-                                            <input type="number" class="form-control" name="minimumFee" min="0" step="any" required
-                                                   th:id="'gridMinimumFee' + ${grid.id}" th:value="${grid.minimumFee}"/>
+                                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" name="minimumFee" required
+                                                   th:id="'gridMinimumFee' + ${grid.id}" th:value="${grid.minimumFee}" data-decimals="2" data-max-integer="12"/>
                                         </div>
                                     </div>
                                     <table class="table table-sm align-middle mb-2" th:id="'brackets' + ${grid.id}"
@@ -197,15 +197,15 @@
                                         </thead>
                                         <tbody>
                                         <tr th:each="row, stat : ${grid.brackets}">
-                                            <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
-                                                       th:name="'brackets[' + ${stat.index} + '].lowerBound'" th:value="${row.lowerBound}"/></td>
-                                            <td><input type="number" class="form-control form-control-sm" min="0" step="any"
+                                            <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required
+                                                       th:name="'brackets[' + ${stat.index} + '].lowerBound'" th:value="${row.lowerBound}" data-decimals="2" data-max-integer="12"/></td>
+                                            <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number"
                                                        placeholder="fără limită"
-                                                       th:name="'brackets[' + ${stat.index} + '].upperBound'" th:value="${row.upperBound}"/></td>
-                                            <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
-                                                       th:name="'brackets[' + ${stat.index} + '].fixedAmount'" th:value="${row.fixedAmount}"/></td>
-                                            <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required
-                                                       th:name="'brackets[' + ${stat.index} + '].percentage'" th:value="${row.percentage}"/></td>
+                                                       th:name="'brackets[' + ${stat.index} + '].upperBound'" th:value="${row.upperBound}" data-decimals="2" data-max-integer="12"/></td>
+                                            <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required
+                                                       th:name="'brackets[' + ${stat.index} + '].fixedAmount'" th:value="${row.fixedAmount}" data-decimals="2" data-max-integer="12"/></td>
+                                            <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required
+                                                       th:name="'brackets[' + ${stat.index} + '].percentage'" th:value="${row.percentage}" data-decimals="4" data-max-integer="3"/></td>
                                             <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
                                         </tr>
                                         </tbody>
@@ -251,8 +251,8 @@
                         <tr th:each="act, stat : ${fixedFeeActsForm.acts}">
                             <td><input type="text" class="form-control form-control-sm" maxlength="100" required
                                        th:name="'acts[' + ${stat.index} + '].name'" th:value="${act.name}"/></td>
-                            <td><input type="number" class="form-control form-control-sm" min="0" step="any" required
-                                       th:name="'acts[' + ${stat.index} + '].amount'" th:value="${act.amount}"/></td>
+                            <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required
+                                       th:name="'acts[' + ${stat.index} + '].amount'" th:value="${act.amount}" data-decimals="2" data-max-integer="12"/></td>
                             <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
                         </tr>
                         </tbody>
@@ -282,8 +282,8 @@
                         <tr th:each="rate, stat : ${vatRatesForm.rates}">
                             <td><input type="text" class="form-control form-control-sm js-date" required
                                        th:name="'rates[' + ${stat.index} + '].effectiveFrom'" th:value="${rate.effectiveFrom}"/></td>
-                            <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required
-                                       th:name="'rates[' + ${stat.index} + '].ratePercent'" th:value="${rate.ratePercent}"/></td>
+                            <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required
+                                       th:name="'rates[' + ${stat.index} + '].ratePercent'" th:value="${rate.ratePercent}" data-decimals="4" data-max-integer="3"/></td>
                             <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
                         </tr>
                         </tbody>
@@ -302,28 +302,28 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="holdingYearsThreshold" class="form-label">Prag deținere (ani)</label>
-                            <input type="number" class="form-control" id="holdingYearsThreshold" name="holdingYearsThreshold"
-                                   min="0" step="1" required th:value="*{holdingYearsThreshold}"/>
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="holdingYearsThreshold" name="holdingYearsThreshold"
+                                   required th:value="*{holdingYearsThreshold}" data-decimals="0" data-max-integer="3"/>
                         </div>
                         <div class="col-md-4">
                             <label for="transferTaxShortPercent" class="form-label">Impozit, deținut cel mult pragul (%)</label>
-                            <input type="number" class="form-control" id="transferTaxShortPercent" name="transferTaxShortPercent"
-                                   min="0" max="100" step="any" required th:value="*{transferTaxShortPercent}"/>
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="transferTaxShortPercent" name="transferTaxShortPercent"
+                                   required th:value="*{transferTaxShortPercent}" data-decimals="4" data-max-integer="3"/>
                         </div>
                         <div class="col-md-4">
                             <label for="transferTaxLongPercent" class="form-label">Impozit, deținut peste prag (%)</label>
-                            <input type="number" class="form-control" id="transferTaxLongPercent" name="transferTaxLongPercent"
-                                   min="0" max="100" step="any" required th:value="*{transferTaxLongPercent}"/>
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="transferTaxLongPercent" name="transferTaxLongPercent"
+                                   required th:value="*{transferTaxLongPercent}" data-decimals="4" data-max-integer="3"/>
                         </div>
                         <div class="col-md-6">
                             <label for="ocpiIndividualPercent" class="form-label">Intabulare OCPI, cumpărător persoană fizică (%)</label>
-                            <input type="number" class="form-control" id="ocpiIndividualPercent" name="ocpiIndividualPercent"
-                                   min="0" max="100" step="any" required th:value="*{ocpiIndividualPercent}"/>
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="ocpiIndividualPercent" name="ocpiIndividualPercent"
+                                   required th:value="*{ocpiIndividualPercent}" data-decimals="4" data-max-integer="3"/>
                         </div>
                         <div class="col-md-6">
                             <label for="ocpiLegalEntityPercent" class="form-label">Intabulare OCPI, cumpărător persoană juridică (%)</label>
-                            <input type="number" class="form-control" id="ocpiLegalEntityPercent" name="ocpiLegalEntityPercent"
-                                   min="0" max="100" step="any" required th:value="*{ocpiLegalEntityPercent}"/>
+                            <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="ocpiLegalEntityPercent" name="ocpiLegalEntityPercent"
+                                   required th:value="*{ocpiLegalEntityPercent}" data-decimals="4" data-max-integer="3"/>
                         </div>
                         <div class="col-12 text-end">
                             <button type="submit" class="btn btn-primary">Salvează</button>
@@ -338,7 +338,7 @@
 <template id="extraFeeRowTemplate">
     <tr>
         <td><input type="text" class="form-control form-control-sm" maxlength="100" required name="extraFees[__INDEX__].name"/></td>
-        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="extraFees[__INDEX__].amount"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required name="extraFees[__INDEX__].amount" data-decimals="2" data-max-integer="12"/></td>
         <td>
             <select class="form-select form-select-sm" name="extraFees[__INDEX__].payer">
                 <option th:each="p : ${feePayers}" th:value="${p.name()}" th:text="${p.displayName}"></option>
@@ -349,30 +349,31 @@
 </template>
 <template id="bracketRowTemplate">
     <tr>
-        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="brackets[__INDEX__].lowerBound"/></td>
-        <td><input type="number" class="form-control form-control-sm" min="0" step="any" placeholder="fără limită" name="brackets[__INDEX__].upperBound"/></td>
-        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="brackets[__INDEX__].fixedAmount"/></td>
-        <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required name="brackets[__INDEX__].percentage"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required name="brackets[__INDEX__].lowerBound" data-decimals="2" data-max-integer="12"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" placeholder="fără limită" name="brackets[__INDEX__].upperBound" data-decimals="2" data-max-integer="12"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required name="brackets[__INDEX__].fixedAmount" data-decimals="2" data-max-integer="12"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required name="brackets[__INDEX__].percentage" data-decimals="4" data-max-integer="3"/></td>
         <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
     </tr>
 </template>
 <template id="fixedActRowTemplate">
     <tr>
         <td><input type="text" class="form-control form-control-sm" maxlength="100" required name="acts[__INDEX__].name"/></td>
-        <td><input type="number" class="form-control form-control-sm" min="0" step="any" required name="acts[__INDEX__].amount"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required name="acts[__INDEX__].amount" data-decimals="2" data-max-integer="12"/></td>
         <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
     </tr>
 </template>
 <template id="vatRateRowTemplate">
     <tr>
         <td><input type="text" class="form-control form-control-sm js-date" required name="rates[__INDEX__].effectiveFrom"/></td>
-        <td><input type="number" class="form-control form-control-sm" min="0" max="100" step="any" required name="rates[__INDEX__].ratePercent"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" required name="rates[__INDEX__].ratePercent" data-decimals="4" data-max-integer="3"/></td>
         <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
     </tr>
 </template>
 
 <th:block th:replace="~{fragments/datepicker :: scripts}"></th:block>
 <script th:src="@{/js/dynamic-rows.js}"></script>
+<script th:src="@{/js/number-input.js}"></script>
 <script>
     document.querySelectorAll('.js-date').forEach(function (input) {
         flatpickr(input);

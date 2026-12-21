@@ -33,7 +33,7 @@
                 <tr th:each="s : ${services}">
                     <td th:text="${s.code()}"></td>
                     <td th:text="${s.nameRo()}"></td>
-                    <td th:text="${s.durationMinutes()}"></td>
+                    <td th:text="${#numbers.formatInteger(s.durationMinutes(), 1, 'COMMA')}"></td>
                     <td>
                         <span th:if="${s.active()}" class="badge bg-success">Activ</span>
                         <span th:unless="${s.active()}" class="badge bg-secondary">Inactiv</span>

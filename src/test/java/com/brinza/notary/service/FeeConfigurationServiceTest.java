@@ -60,7 +60,7 @@ class FeeConfigurationServiceTest {
         List<String> warnings = FeeConfigurationService.validateBrackets(officialSaleGrid());
 
         assertThat(warnings).singleElement().asString()
-                .contains("100.000,00").contains("1.705,00").contains("1.730,00");
+                .contains("100,000.00").contains("1,705.00").contains("1,730.00");
     }
 
     @Test
@@ -158,6 +158,12 @@ class FeeConfigurationServiceTest {
         assertThat(created.getMinimumFee()).isEqualByComparingTo("230");
         assertThat(created.getBrackets()).singleElement()
                 .extracting(FeeGridBracket::getPercentage).isEqualTo(new BigDecimal("2.2"));
+    }
+
+    @Test
+    void messagesUseTheAppWideNumberFormat() {
+        assertThat(FeeConfigurationService.formatLei(new BigDecimal("1234567.891"))).isEqualTo("1,234,567.89 lei");
+        assertThat(FeeConfigurationService.formatLei(new BigDecimal("0.005"))).isEqualTo("0.01 lei");
     }
 
     // ---- other tables ----

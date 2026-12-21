@@ -42,11 +42,12 @@
                         th:data-rate="${r.rate()}" th:data-multiplier="${r.multiplier()}">
                         <td th:text="${r.multiplier()} + ' ' + ${r.currency()}">1 EUR</td>
                         <td class="text-center fw-semibold"
-                            th:text="${#numbers.formatDecimal(r.rate(), 1, 'POINT', 4, 'COMMA')}">5,0000</td>
+                            th:text="${#numbers.formatDecimal(r.rate(), 1, 'COMMA', 4, 'POINT')}">5,0000</td>
                         <td>
                             <div class="input-group input-group-sm exchange-amount-group mx-auto">
-                                <input type="text" class="form-control text-center exchange-amount" inputmode="decimal"
+                                <input type="text" class="form-control text-center exchange-amount js-number" inputmode="decimal"
                                        maxlength="14" autocomplete="off" placeholder="0.000"
+                                       data-decimals="3" data-max-integer="8"
                                        th:aria-label="'Sumă în ' + ${r.currency()}"/>
                                 <span class="input-group-text" th:text="${r.currency()}">EUR</span>
                             </div>
@@ -63,59 +64,22 @@
     </div>
 </main>
 
+<script th:src="@{/js/number-input.js}"></script>
 <script>
     // Converts as the user types: amount x rate / multiplier (BNR quotes e.g. HUF per 100 units).
-    var ronFormat = new Intl.NumberFormat('ro-RO', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    var MAX_INTEGER_DIGITS = 8;
-    var MAX_FRACTION_DIGITS = 3;
-
-    // Formats as 1,234,567.890: digits and the first '.' are kept (capped at 8 integer / 3
-    // fractional digits), and ',' thousands separators are inserted - a typed ',' is dropped.
-    function formatAmount(raw) {
-        var cleaned = raw.replace(/[^0-9.]/g, '');
-        var dotIndex = cleaned.indexOf('.');
-        var integerDigits = (dotIndex < 0 ? cleaned : cleaned.slice(0, dotIndex)).slice(0, MAX_INTEGER_DIGITS);
-        var grouped = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        if (dotIndex < 0) {
-            return grouped;
+    // Registered after number-input.js, so the amount (at most 8 integer / 3 fractional digits) is
+    // already formatted when this runs.
+    var ronFormat = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.addEventListener('input', function (event) {
+        if (!event.target.classList.contains('exchange-amount')) {
+            return;
         }
-        return grouped + '.' + cleaned.slice(dotIndex + 1).replace(/\./g, '').slice(0, MAX_FRACTION_DIGITS);
-    }
-
-    // Number of digits/'.' before position, so the caret stays put while commas shift around it.
-    function significantCharsBefore(text, position) {
-        return text.slice(0, position).replace(/[^0-9.]/g, '').length;
-    }
-
-    function positionAfterSignificantChars(text, count) {
-        var seen = 0;
-        for (var i = 0; i < text.length && seen < count; i++) {
-            if (/[0-9.]/.test(text.charAt(i))) {
-                seen++;
-            }
-            if (seen === count) {
-                return i + 1;
-            }
-        }
-        return count === 0 ? 0 : text.length;
-    }
-
-    document.querySelectorAll('.exchange-row').forEach(function (row) {
+        var row = event.target.closest('.exchange-row');
         var rate = parseFloat(row.dataset.rate);
         var multiplier = parseInt(row.dataset.multiplier, 10);
-        var input = row.querySelector('.exchange-amount');
-        var result = row.querySelector('.exchange-result');
-        input.addEventListener('input', function () {
-            var formatted = formatAmount(input.value);
-            if (formatted !== input.value) {
-                var keep = significantCharsBefore(input.value, input.selectionStart);
-                input.value = formatted;
-                var caret = positionAfterSignificantChars(formatted, keep);
-                input.setSelectionRange(caret, caret);
-            }
-            var amount = parseFloat(formatted.replace(/,/g, ''));
-            result.textContent = isNaN(amount) ? '—' : ronFormat.format(amount * rate / multiplier) + ' lei';
-        });
+        var amount = parseFloat(event.target.value.replace(/,/g, ''));
+        row.querySelector('.exchange-result').textContent =
+            isNaN(amount) ? '—' : ronFormat.format(amount * rate / multiplier) + ' lei';
     });
 </script>
 

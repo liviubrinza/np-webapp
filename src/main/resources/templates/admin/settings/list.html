@@ -43,12 +43,14 @@
                               class="d-inline-flex align-items-center justify-content-end gap-2">
                             <div class="input-group input-group-sm flex-nowrap" style="width: auto;">
                                 <span class="input-group-text">Încercări</span>
-                                <input type="number" name="maxAttempts" min="1" class="form-control" style="width: 3.5rem;"
+                                <input type="text" inputmode="numeric" autocomplete="off" name="maxAttempts" class="form-control js-number"
+                                       data-decimals="0" data-max-integer="3" style="width: 3.5rem;"
                                        th:value="${loginLockoutMaxAttempts}"/>
                             </div>
                             <div class="input-group input-group-sm flex-nowrap" style="width: auto;">
                                 <span class="input-group-text">Minute</span>
-                                <input type="number" name="lockDurationMinutes" min="1" class="form-control" style="width: 3.5rem;"
+                                <input type="text" inputmode="numeric" autocomplete="off" name="lockDurationMinutes" class="form-control js-number"
+                                       data-decimals="0" data-max-integer="5" style="width: 4.5rem;"
                                        th:value="${loginLockoutLockDurationMinutes}"/>
                             </div>
                             <button type="submit" class="btn btn-outline-secondary btn-sm">Salvează</button>
@@ -72,5 +74,6 @@
     </div>
 </main>
 
+<script th:src="@{/js/number-input.js}"></script>
 </body>
 </html>

@@ -172,6 +172,16 @@ DB only stores metadata and the relative path.
   (`minDate`, `disable`, `onChange`…) — never the shared options, and never a
   native `<input type="date">`, whose first day of week comes from the browser
   instead (`SharedDatePickerConfigurationTest` guards both)
+- Numbers are always written `1,234,567.89` — `,` groups thousands, `.` separates decimals —
+  everywhere in the app (admin and public, every language, any browser locale). Templates use
+  `#numbers.formatDecimal(x, 1, 'COMMA', <n>, 'POINT')` / `#numbers.formatInteger(x, 1, 'COMMA')`;
+  percentages print `x.stripTrailingZeros().toPlainString()`; JS uses `Intl.NumberFormat('en-US')`
+  and Chart.js `locale: 'en-US'`; Java messages use `FeeConfigurationService.formatLei`. Numeric
+  inputs are never `type="number"`: they are `type="text"` + `js-number` (+ `data-decimals`,
+  `data-max-integer`) with `@{/js/number-input.js}` loaded, and `GroupedNumberBindingAdvice`
+  strips the commas server-side for `BigDecimal`/`Integer`/`int`. Not quantities, so not grouped:
+  ids, times (`09:30`, `mm:ss`), phone numbers, TOTP codes, map coordinates.
+  `NumberFormattingConventionTest` guards all of this
 - Keep colours and repeated layout values in `style.css` (brand tokens live in
   `:root`); inline `style="..."` is for values Thymeleaf computes per element,
   such as the timeline block offsets
@@ -620,7 +630,8 @@ TECHNICIAN, tabs via `utilitiesNav`):
   fix, TVA, Impozit și OCPI (`FeeConfigurationService`, `FeeConfigurationAdminController`; saves
   redirect back with `?tab=<sub-tab>&actTypeId=…`, rejected forms are flashed back). This moved
   there from a "Configurare valori" pop-up on the calculator tab, on request. The add/remove-row
-  script both pages share is `static/js/dynamic-rows.js`. Data:
+  script both pages share is `static/js/dynamic-rows.js`. Numbers follow the app-wide `1,234.56` convention (see
+  Conventions; `data-decimals` 2 for lei, 4 for %, 0 for years). Data:
   `act_types` (coefficient + per-act flags for where it applies — fee/tax/OCPI — transfer tax,
   kinship exemption, OCPI, legal-reduction %), dated `fee_grids` + `fee_grid_brackets`,
   `act_type_extra_fees` (with payer), `fixed_fee_acts`, dated `vat_rates`, and `fees.*`

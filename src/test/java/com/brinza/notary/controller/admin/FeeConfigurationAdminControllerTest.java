@@ -13,6 +13,7 @@ import com.brinza.notary.service.TrafficStatsService;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -68,6 +70,44 @@ class FeeConfigurationAdminControllerTest {
                         "(?s).*class=\"nav-link active\"\\s+href=\"/admin/settings/fees\">Onorarii</a>.*")))
                 .andExpect(content().string(Matchers.containsString("Tipuri de acte")))
                 .andExpect(content().string(Matchers.not(Matchers.containsString("modal"))));
+    }
+
+    @Test
+    void numericInputsUseTheGroupedTextFormatter() throws Exception {
+        mockMvc.perform(get("/admin/settings/fees"))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("type=\"number\""))))
+                .andExpect(content().string(Matchers.containsString("js-number")))
+                .andExpect(content().string(Matchers.matchesPattern("(?s).*/js/number-input-[0-9a-f]{32}\\.js.*")));
+    }
+
+    @Test
+    void groupedNumbersBindWithoutTheirThousandsSeparators() throws Exception {
+        mockMvc.perform(post("/admin/settings/fees/act-types/3/grids/9").with(csrf())
+                        .param("effectiveFrom", "2024-01-26").param("minimumFee", "1,230.50")
+                        .param("brackets[0].lowerBound", "0").param("brackets[0].upperBound", "20,000")
+                        .param("brackets[0].fixedAmount", "0").param("brackets[0].percentage", "2.2")
+                        .param("brackets[1].lowerBound", "20,000").param("brackets[1].fixedAmount", "1,234,567.89")
+                        .param("brackets[1].percentage", "1.9"))
+                .andExpect(flash().attributeExists("success"));
+
+        ArgumentCaptor<FeeGridForm> form = ArgumentCaptor.forClass(FeeGridForm.class);
+        verify(feeConfigurationService).updateGrid(eq(3L), eq(9L), form.capture());
+        assertThat(form.getValue().getMinimumFee()).isEqualByComparingTo("1230.50");
+        assertThat(form.getValue().getBrackets().get(0).getUpperBound()).isEqualByComparingTo("20000");
+        assertThat(form.getValue().getBrackets().get(1).getFixedAmount()).isEqualByComparingTo("1234567.89");
+    }
+
+    @Test
+    void groupedIntegerBindsToo() throws Exception {
+        mockMvc.perform(post("/admin/settings/fees/tax").with(csrf())
+                        .param("transferTaxShortPercent", "3").param("transferTaxLongPercent", "1")
+                        .param("holdingYearsThreshold", "1,000")
+                        .param("ocpiIndividualPercent", "0.15").param("ocpiLegalEntityPercent", "0.5"))
+                .andExpect(flash().attributeExists("success"));
+
+        ArgumentCaptor<FeeTaxSettingsForm> form = ArgumentCaptor.forClass(FeeTaxSettingsForm.class);
+        verify(feeConfigurationService).saveTaxSettings(form.capture());
+        assertThat(form.getValue().getHoldingYearsThreshold()).isEqualTo(1000);
     }
 
     @Test

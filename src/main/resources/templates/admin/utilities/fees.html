@@ -27,7 +27,7 @@
                                         th:selected="${calc.act == 'act-' + t.id}" data-kind="grid"
                                         th:data-transfer-tax="${t.transferTaxApplicable}"
                                         th:data-kinship="${t.kinshipExemptionAllowed}"
-                                        th:data-legal-reduction="${#strings.replace(t.legalReductionPercent.stripTrailingZeros().toPlainString(), '.', ',')}"></option>
+                                        th:data-legal-reduction="${t.legalReductionPercent.stripTrailingZeros().toPlainString()}"></option>
                             </optgroup>
                             <optgroup label="Acte cu onorariu fix">
                                 <option th:each="f : ${fixedFeeActs}" th:value="'fixed-' + ${f.id}" th:text="${f.name}"
@@ -42,19 +42,19 @@
                     </div>
                     <div class="col-md-3">
                         <label for="markupPercent" class="form-label">Majorare (%)</label>
-                        <input type="number" class="form-control" id="markupPercent" name="markupPercent" min="0"
-                               step="any" th:value="${calc.markupPercent}" placeholder="0"/>
+                        <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="markupPercent" name="markupPercent"
+                               th:value="${calc.markupPercent}" placeholder="0" data-decimals="4" data-max-integer="3"/>
                     </div>
 
                     <div class="col-md-6 js-grid-only">
                         <label for="declaredPrice" class="form-label">Preț declarat (lei)</label>
-                        <input type="number" class="form-control" id="declaredPrice" name="declaredPrice" min="0.01"
-                               step="0.01" th:value="${calc.declaredPrice}"/>
+                        <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="declaredPrice" name="declaredPrice"
+                               th:value="${calc.declaredPrice}" data-decimals="2" data-max-integer="12"/>
                     </div>
                     <div class="col-md-6 js-grid-only">
                         <label for="expertiseValue" class="form-label">Valoare expertiză Camera Notarilor (lei, opțional)</label>
-                        <input type="number" class="form-control" id="expertiseValue" name="expertiseValue" min="0"
-                               step="0.01" th:value="${calc.expertiseValue}"/>
+                        <input type="text" inputmode="decimal" autocomplete="off" class="form-control js-number" id="expertiseValue" name="expertiseValue"
+                               th:value="${calc.expertiseValue}" data-decimals="2" data-max-integer="12"/>
                     </div>
 
                     <div class="col-md-6 js-grid-only">
@@ -99,8 +99,8 @@
                             </thead>
                             <tbody>
                             <tr th:each="share, stat : ${calc.shares}">
-                                <td><input type="number" class="form-control form-control-sm" min="0.0001" max="100" step="any"
-                                           th:name="'shares[' + ${stat.index} + '].percent'" th:value="${share.percent}"/></td>
+                                <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number"
+                                           th:name="'shares[' + ${stat.index} + '].percent'" th:value="${share.percent}" data-decimals="4" data-max-integer="3"/></td>
                                 <td><input type="text" class="form-control form-control-sm js-date"
                                            th:name="'shares[' + ${stat.index} + '].acquiredOn'" th:value="${share.acquiredOn}"/></td>
                                 <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
@@ -129,19 +129,19 @@
                     <tbody>
                     <tr>
                         <th>Preț declarat</th>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(result.declaredPrice(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.declaredPrice(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr th:if="${result.expertiseValue() != null}">
                         <th>Valoare expertiză</th>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(result.expertiseValue(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.expertiseValue(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr>
                         <th>Bază de calcul (maximul dintre preț și expertiză)</th>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(result.baseValue(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.baseValue(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr>
-                        <th th:text="'Bază pentru onorariu (coeficient ' + ${#strings.replace(result.coefficientPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></th>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(result.feeBase(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <th th:text="'Bază pentru onorariu (coeficient ' + ${result.coefficientPercent().stripTrailingZeros().toPlainString()} + '%)'"></th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.feeBase(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr>
                         <th>Grilă aplicată</th>
@@ -150,36 +150,36 @@
                     <tr>
                         <th>Tranșă aplicată</th>
                         <td class="text-end" th:with="b=${result.bracket()}"
-                            th:text="${#numbers.formatDecimal(b.lowerBound(), 1, 'POINT', 2, 'COMMA')} + ' – '
-                                     + (${b.upperBound() == null} ? 'fără limită' : ${#numbers.formatDecimal(b.upperBound(), 1, 'POINT', 2, 'COMMA')}) + ' lei'"></td>
+                            th:text="${#numbers.formatDecimal(b.lowerBound(), 1, 'COMMA', 2, 'POINT')} + ' – '
+                                     + (${b.upperBound() == null} ? 'fără limită' : ${#numbers.formatDecimal(b.upperBound(), 1, 'COMMA', 2, 'POINT')}) + ' lei'"></td>
                     </tr>
                     <tr>
                         <th>Formulă</th>
                         <td class="text-end" th:with="b=${result.bracket()}"
-                            th:text="${#numbers.formatDecimal(b.fixedAmount(), 1, 'POINT', 2, 'COMMA')} + ' + '
-                                     + ${#strings.replace(b.percentage().stripTrailingZeros().toPlainString(), '.', ',')} + '% × ('
-                                     + ${#numbers.formatDecimal(result.feeBase(), 1, 'POINT', 2, 'COMMA')} + ' − '
-                                     + ${#numbers.formatDecimal(b.lowerBound(), 1, 'POINT', 2, 'COMMA')} + ') = '
-                                     + ${#numbers.formatDecimal(result.formulaFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                            th:text="${#numbers.formatDecimal(b.fixedAmount(), 1, 'COMMA', 2, 'POINT')} + ' + '
+                                     + ${b.percentage().stripTrailingZeros().toPlainString()} + '% × ('
+                                     + ${#numbers.formatDecimal(result.feeBase(), 1, 'COMMA', 2, 'POINT')} + ' − '
+                                     + ${#numbers.formatDecimal(b.lowerBound(), 1, 'COMMA', 2, 'POINT')} + ') = '
+                                     + ${#numbers.formatDecimal(result.formulaFee(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr>
                         <th>Onorariu minim</th>
                         <td class="text-end">
-                            <span th:text="${#numbers.formatDecimal(result.minimumFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></span>
+                            <span th:text="${#numbers.formatDecimal(result.minimumFee(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></span>
                             <span th:if="${result.minimumApplied()}" class="badge bg-warning text-dark ms-1">aplicat</span>
                         </td>
                     </tr>
                     <tr>
                         <th>Onorariu conform grilei</th>
-                        <td class="text-end" th:text="${#numbers.formatDecimal(result.gridFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(result.gridFee(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr th:if="${result.legalReductionAmount().signum() > 0}">
-                        <th th:text="'Reducere prevăzută de lege (' + ${#strings.replace(result.legalReductionPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></th>
-                        <td class="text-end" th:text="'− ' + ${#numbers.formatDecimal(result.legalReductionAmount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <th th:text="'Reducere prevăzută de lege (' + ${result.legalReductionPercent().stripTrailingZeros().toPlainString()} + '%)'"></th>
+                        <td class="text-end" th:text="'− ' + ${#numbers.formatDecimal(result.legalReductionAmount(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     <tr th:if="${result.markupAmount().signum() > 0}">
-                        <th th:text="'Majorare (' + ${#strings.replace(result.markupPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></th>
-                        <td class="text-end" th:text="'+ ' + ${#numbers.formatDecimal(result.markupAmount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                        <th th:text="'Majorare (' + ${result.markupPercent().stripTrailingZeros().toPlainString()} + '%)'"></th>
+                        <td class="text-end" th:text="'+ ' + ${#numbers.formatDecimal(result.markupAmount(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                     </tr>
                     </tbody>
                 </table>
@@ -191,36 +191,36 @@
                             <tbody>
                             <tr th:if="${result.fixedFee()}">
                                 <td>Onorariu fix</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.gridFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.gridFee(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr th:if="${result.fixedFee() and result.markupAmount().signum() > 0}">
-                                <td th:text="'Majorare (' + ${#strings.replace(result.markupPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></td>
-                                <td class="text-end" th:text="'+ ' + ${#numbers.formatDecimal(result.markupAmount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td th:text="'Majorare (' + ${result.markupPercent().stripTrailingZeros().toPlainString()} + '%)'"></td>
+                                <td class="text-end" th:text="'+ ' + ${#numbers.formatDecimal(result.markupAmount(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr>
                                 <td>Onorariu notarial net</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.netFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.netFee(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr th:if="${result.archivingFee().signum() > 0}">
                                 <td>Tarif administrare și arhivare</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.archivingFee(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.archivingFee(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr>
-                                <td th:text="'TVA (' + ${#strings.replace(result.vatPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '%)'"></td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.vat(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td th:text="'TVA (' + ${result.vatPercent().stripTrailingZeros().toPlainString()} + '%)'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.vat(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr th:if="${result.ocpi() != null}">
-                                <td th:text="'Intabulare OCPI (' + ${#strings.replace(result.ocpiPercent().stripTrailingZeros().toPlainString(), '.', ',')} + '% din '
-                                             + ${#numbers.formatDecimal(result.ocpiBase(), 1, 'POINT', 2, 'COMMA')} + ')'"></td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.ocpi(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td th:text="'Intabulare OCPI (' + ${result.ocpiPercent().stripTrailingZeros().toPlainString()} + '% din '
+                                             + ${#numbers.formatDecimal(result.ocpiBase(), 1, 'COMMA', 2, 'POINT')} + ')'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.ocpi(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr th:each="fee : ${result.buyerExtraFees()}">
                                 <td th:text="${fee.name()}"></td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(fee.amount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(fee.amount(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr class="fw-bold">
                                 <td>Total</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.buyerTotal(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.buyerTotal(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             </tbody>
                         </table>
@@ -234,23 +234,23 @@
                             </tr>
                             <tr th:each="line : ${result.taxLines()}">
                                 <td>
-                                    <span th:text="'Impozit pe transfer, cota ' + ${#strings.replace(line.sharePercent().stripTrailingZeros().toPlainString(), '.', ',')}
+                                    <span th:text="'Impozit pe transfer, cota ' + ${line.sharePercent().stripTrailingZeros().toPlainString()}
                                                    + '% dobândită la ' + ${#temporals.format(line.acquiredOn(), 'dd.MM.yyyy')}"></span>
                                     <br/>
                                     <small class="text-muted"
-                                           th:text="${#strings.replace(line.ratePercent().stripTrailingZeros().toPlainString(), '.', ',')} + '% × '
-                                                    + ${#numbers.formatDecimal(line.shareBase(), 1, 'POINT', 2, 'COMMA')} + ' lei'
+                                           th:text="${line.ratePercent().stripTrailingZeros().toPlainString()} + '% × '
+                                                    + ${#numbers.formatDecimal(line.shareBase(), 1, 'COMMA', 2, 'POINT')} + ' lei'
                                                     + (${line.heldOverThreshold()} ? ' (deținută peste prag)' : ' (deținută până la prag)')"></small>
                                 </td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(line.amount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(line.amount(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr th:each="fee : ${result.sellerExtraFees()}">
                                 <td th:text="${fee.name()}"></td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(fee.amount(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(fee.amount(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             <tr class="fw-bold">
                                 <td>Total</td>
-                                <td class="text-end" th:text="${#numbers.formatDecimal(result.sellerTotal(), 1, 'POINT', 2, 'COMMA')} + ' lei'"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(result.sellerTotal(), 1, 'COMMA', 2, 'POINT')} + ' lei'"></td>
                             </tr>
                             </tbody>
                         </table>
@@ -266,7 +266,7 @@
 <!-- Row template for "+ Adaugă cotă"; __INDEX__ becomes the row's list index (see /js/dynamic-rows.js). -->
 <template id="shareRowTemplate">
     <tr>
-        <td><input type="number" class="form-control form-control-sm" min="0.0001" max="100" step="any" name="shares[__INDEX__].percent"/></td>
+        <td><input type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm js-number" name="shares[__INDEX__].percent" data-decimals="4" data-max-integer="3"/></td>
         <td><input type="text" class="form-control form-control-sm js-date" name="shares[__INDEX__].acquiredOn"/></td>
         <td class="text-end"><button type="button" class="btn btn-primary btn-sm js-remove-row">Șterge</button></td>
     </tr>
@@ -274,6 +274,7 @@
 
 <th:block th:replace="~{fragments/datepicker :: scripts}"></th:block>
 <script th:src="@{/js/dynamic-rows.js}"></script>
+<script th:src="@{/js/number-input.js}"></script>
 <script>
     document.querySelectorAll('.js-date').forEach(function (input) {
         flatpickr(input);
