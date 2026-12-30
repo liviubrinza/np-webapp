@@ -106,8 +106,9 @@ without listing the request in DevTools - allow `localhost` or use a browser wit
    must pass the visitor's IP in `X-Forwarded-For`, or Umami can't resolve locations.
 6. Log in to the app and change the seeded `admin` / `admin` account.
 
-Uploaded documents and logs live in the `app-data` volume, the databases in `postgres-data` /
-`umami-db-data`, so all of them survive rebuilds. The app container runs on `Europe/Bucharest` time.
+Uploaded documents, logs and the authentic-number reservation files live in the `app-data`
+volume, the databases in `postgres-data` / `umami-db-data`, so all of them survive rebuilds. The
+reservation files contain client CNPs: include the volume in backups and restrict access to it. The app container runs on `Europe/Bucharest` time.
 
 ### Useful commands
 

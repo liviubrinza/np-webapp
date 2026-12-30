@@ -656,7 +656,7 @@ TECHNICIAN, tabs via `utilitiesNav`):
       `.dockerignore`, `docker-compose.yml` with `app` + `postgres` + `umami` + `umami-db`, secrets
       from a gitignored `.env` (`.env.example` lists them; `${VAR:?}` makes compose refuse to start
       without them — for *every* service, since compose interpolates the whole file). App data in
-      the `app-data` volume (`/data/persistent`, `/data/logs`), `TZ=Europe/Bucharest` (scheduled
+      the `app-data` volume (`/data/persistent`, `/data/logs`, `/data/numere_autentice`), `TZ=Europe/Bucharest` (scheduled
       jobs follow server time), demo appointments off on the `docker` profile. Verified end to
       end on 2026-12-30 (Flyway on Postgres 17, page views reaching Umami). When a new
       filesystem path setting is added, give the `docker` profile a `/data/...` value or its
