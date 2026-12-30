@@ -100,7 +100,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin/appointments/**").hasAnyRole("ADMIN", "TECHNICIAN", "UTILIZATOR")
                         // Exact match, evaluated before the "/admin/statistics/**" rule below: the
                         // Requests (Cereri) tab is open to both roles, every other statistics tab
-                        // (traffic/activity/logs) stays TECHNICIAN-only.
+                        // (activity/logs) stays TECHNICIAN-only.
                         .requestMatchers("/admin/statistics").hasAnyRole("ADMIN", "TECHNICIAN")
                         // Same exact-match-before-wildcard pattern as the statistics rule above: the
                         // Configurare page's Notificare and Onorarii tabs are open to both roles, but

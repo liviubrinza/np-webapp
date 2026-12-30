@@ -4,9 +4,7 @@ import com.brinza.notary.config.AdminSessionRegistry;
 import com.brinza.notary.domain.AdminTheme;
 import com.brinza.notary.service.AdminActivityLogger;
 import com.brinza.notary.service.ProfileService;
-import com.brinza.notary.service.GeoLocationService;
 import com.brinza.notary.service.TotpService;
-import com.brinza.notary.service.TrafficStatsService;
 import com.brinza.notary.dto.TotpEnrollment;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(ProfileController.class)
-@Import({AdminSessionRegistry.class, TrafficStatsService.class, GeoLocationService.class})
+@Import(AdminSessionRegistry.class)
 @WithMockUser(username = "titi", roles = "TECHNICIAN")
 class ProfileControllerTest {
 

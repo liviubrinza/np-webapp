@@ -118,16 +118,9 @@ Uploaded documents and logs live in the `app-data` volume, the databases in `pos
 
 ## Outbound Network Access
 
-The admin Statistics > Traffic page resolves each visitor IP's approximate (city-level)
-location via a background call to `http://ip-api.com` (`GeoLocationService`). In a
-production environment, the firewall/network policy must allow outgoing traffic from the app
-to `ip-api.com` on port 80 (plain HTTP - the free tier doesn't offer HTTPS), or these lookups
-will simply time out and locations will stay unresolved (shown as `—` in the table) - nothing
-else is affected.
-
 The admin Utilitare > Curs valutar tab loads the National Bank of Romania's daily reference
 rates from `https://curs.bnr.ro/nbrfxrates.xml` (`ExchangeRateService`, cached for an hour), so
-outgoing traffic to `curs.bnr.ro` on port 443 must be allowed too; otherwise that tab shows a
+outgoing traffic to `curs.bnr.ro` on port 443 must be allowed; otherwise that tab shows a
 "could not be loaded" message and nothing else is affected. `curs.bnr.ro`'s certificate chains to
 the Romanian "certSIGN ROOT CA G2", which the JDK's own CA list lacks, so the app bundles that root
 (`src/main/resources/certs/certsign-root-ca-g2.pem`, valid until 2042) and trusts it for this one

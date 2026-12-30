@@ -47,7 +47,7 @@ class UtilizatorRoleWorkflowTest {
 
     @ParameterizedTest
     @WithMockUser(roles = "UTILIZATOR")
-    @ValueSource(strings = {"/admin/statistics", "/admin/statistics/traffic", "/admin/statistics/activity",
+    @ValueSource(strings = {"/admin/statistics", "/admin/statistics/activity",
             "/admin/statistics/logs", "/admin/settings", "/admin/settings/notification", "/admin/settings/fees",
             "/admin/settings/services", "/admin/users"})
     void isForbiddenFromConfigurareStatisticiAndTechnicianPages(String url) throws Exception {

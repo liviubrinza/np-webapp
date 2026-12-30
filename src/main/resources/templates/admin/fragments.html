@@ -97,10 +97,6 @@
            th:href="@{/admin/statistics}">Cereri</a>
     </li>
     <li class="nav-item" sec:authorize="hasRole('TECHNICIAN')">
-        <a class="nav-link" th:classappend="${active == 'traffic'} ? 'active'"
-           th:href="@{/admin/statistics/traffic}">Trafic</a>
-    </li>
-    <li class="nav-item" sec:authorize="hasRole('TECHNICIAN')">
         <a class="nav-link" th:classappend="${active == 'activity'} ? 'active'"
            th:href="@{/admin/statistics/activity}">Activitate Admin</a>
     </li>
