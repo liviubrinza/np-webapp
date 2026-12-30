@@ -81,7 +81,8 @@ services:
     restart: unless-stopped
 
 volumes:
-  # /data/persistent = uploaded documents, /data/logs = app logs (LogViewerService)
+  # /data/persistent = uploaded documents, /data/logs = app logs (LogViewerService),
+  # /data/numere_autentice = authentic-number reservation files (contain CNPs)
   app-data:
   postgres-data:
   umami-db-data:

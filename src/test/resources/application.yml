@@ -39,6 +39,7 @@ app:
     totp-encryption-key: "dGVzdC1vbmx5LXRvdHAta2V5LTMyLWJ5dGVzLWxvbmc="
   storage:
     documents-dir: ./target/test-data/documents
+    authentic-numbers-dir: ./target/test-data/numere_autentice
   logging:
     dir: ./target/test-data/logs
   mail:

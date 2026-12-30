@@ -629,13 +629,34 @@ TECHNICIAN, tabs via `utilitiesNav`):
 - Tests: `ExchangeRateServiceTest`, `NotaryFeeServiceTest` (every bracket boundary + minimum),
   `FeeConfigurationServiceTest`, `UtilitiesAdminControllerTest`, `UtilitiesWorkflowTest`,
   `UtilitiesButtonStyleTest` (every Utilitare button is `btn-primary`).
+- **Număr autentic** (`AuthenticNumberAdminController`, `/admin/utilities/authentic-numbers`, all
+  three roles) — reserves the next authentic number per document type; the types are configured in
+  **Configurare > Autentice** (`AuthenticDocumentTypeAdminController`,
+  `/admin/settings/authentic-numbers`, ADMIN + TECHNICIAN via the same exact-match `SecurityConfig`
+  rule as Onorarii). All logic in `AuthenticNumberService`; schema in `V2__authentic_numbers.sql`.
+  - Counters are one `authentic_number_counters` row per (type, year), so a new year starts at 1 with
+    no reset step. Each reservation appends `nr | dd-MM-yyyy | name | CNP | rezervat de: user` to
+    `<app.storage.authentic-numbers-dir>/<year>/<type name>.txt` (default `./data/numere_autentice`,
+    gitignored — it holds CNPs). The counter is flushed before the line is written, so a failed
+    write rolls it back. The year folder + an empty file per type are created by an `@Scheduled`
+    job at 00:00 on Jan 1 (server time zone, `@EnableScheduling`) and on startup.
+  - Rezervă = `POST …/{id}/lock` → in-memory per-type lock (single instance), then the page reopens
+    with `?reserve=<id>` and a static-backdrop modal. The lock is released by Anulează, expires after 5
+    minutes, and is claimed atomically by `reserve` (no double reservation); a lock taken before
+    midnight is refused after the year changes. CNP = 13 digits + control digit
+    (`AuthenticNumberReservationForm`).
+  - Type names are their file names: Windows-invalid characters are rejected and uniqueness is
+    case-insensitive. Renaming moves only the current year's file. Deleting is refused once the
+    type has a reservation this year (re-adding it would reuse numbers).
+  - Tests: `AuthenticNumberServiceTest` (`@DataJpaTest`, temp dir, mutable clock),
+    `AuthenticNumberReservationFormTest`, `AuthenticNumberWorkflowTest`.
 
 - [x] **12. Dockerize** — multi-stage `Dockerfile` (`maven:3.9-eclipse-temurin-25` →
       `eclipse-temurin:25-jre`, non-root, tests skipped in the image build — CI runs them),
       `.dockerignore`, `docker-compose.yml` with `app` + `postgres` + `umami` + `umami-db`, secrets
       from a gitignored `.env` (`.env.example` lists them; `${VAR:?}` makes compose refuse to start
       without them — for *every* service, since compose interpolates the whole file). App data in
-      the `app-data` volume (`/data/persistent`, `/data/logs`), `TZ=Europe/Bucharest` (scheduled
+      the `app-data` volume (`/data/persistent`, `/data/logs`, `/data/numere_autentice`), `TZ=Europe/Bucharest` (scheduled
       jobs follow server time), demo appointments off on the `docker` profile. Verified end to
       end on 2026-12-30 (Flyway on Postgres 17, page views reaching Umami). When a new
       filesystem path setting is added, give the `docker` profile a `/data/...` value or its

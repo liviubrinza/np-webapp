@@ -17,6 +17,9 @@ target/
 # Uploaded document storage (local dev)
 /persistent/
 
+# Reserved authentic numbers (client names and CNPs)
+/data/numere_autentice/
+
 # Local-only SMTP credentials (real Gmail account, never committed)
 application-local-dev.yml
 
