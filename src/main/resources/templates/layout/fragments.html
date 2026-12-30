@@ -19,6 +19,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"/>
     <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <script defer th:if="${umamiSettings != null}" th:src="${umamiSettings.scriptUrl()}"
+            th:data-website-id="${umamiSettings.websiteId()}"></script>
     <style>
         @view-transition {
             navigation: auto;

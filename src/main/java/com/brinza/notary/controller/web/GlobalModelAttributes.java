@@ -2,6 +2,7 @@ package com.brinza.notary.controller.web;
 
 import com.brinza.notary.config.SystemSettings;
 import com.brinza.notary.config.properties.ContactSettings;
+import com.brinza.notary.config.properties.UmamiSettings;
 import com.brinza.notary.service.StructuredDataService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -30,6 +31,8 @@ import java.util.Locale;
  * A vacation range also gets exposed in plain ISO form ({@code notificationVacationStartIso}/
  * {@code notificationVacationEndIso}), which {@code book.html}'s date picker uses to grey out
  * those days so a visitor can't request an appointment during the announced closure.
+ * {@code umamiSettings} is the {@link UmamiSettings} when tracking is configured, null otherwise,
+ * so only public pages (this advice's package) ever load the Umami tracker.
  *
  * <p>{@code @WebMvcTest} slices pick up every {@code @ControllerAdvice} bean in the application
  * regardless of its {@code basePackages} (see {@code AdminGlobalModelAttributes} for the same
@@ -50,17 +53,20 @@ public class GlobalModelAttributes {
     private final ObjectProvider<StructuredDataService> structuredDataService;
     private final ObjectProvider<ContactSettings> contactSettings;
     private final ObjectProvider<SystemSettings> systemSettings;
+    private final ObjectProvider<UmamiSettings> umamiSettings;
     private final MessageSource messageSource;
 
     public GlobalModelAttributes(@Value("${app.base-url}") String baseUrl,
                                   ObjectProvider<StructuredDataService> structuredDataService,
                                   ObjectProvider<ContactSettings> contactSettings,
                                   ObjectProvider<SystemSettings> systemSettings,
+                                  ObjectProvider<UmamiSettings> umamiSettings,
                                   MessageSource messageSource) {
         this.baseUrl = baseUrl;
         this.structuredDataService = structuredDataService;
         this.contactSettings = contactSettings;
         this.systemSettings = systemSettings;
+        this.umamiSettings = umamiSettings;
         this.messageSource = messageSource;
     }
 
@@ -73,6 +79,8 @@ public class GlobalModelAttributes {
         model.addAttribute("pathAfterLocale", pathAfterLocale);
         model.addAttribute("baseUrl", baseUrl);
         model.addAttribute("contactSettings", contactSettings.getIfAvailable());
+        UmamiSettings umami = umamiSettings.getIfAvailable();
+        model.addAttribute("umamiSettings", umami != null && umami.enabled() ? umami : null);
 
         StructuredDataService service = structuredDataService.getIfAvailable();
         String breadcrumbJsonLd = service != null

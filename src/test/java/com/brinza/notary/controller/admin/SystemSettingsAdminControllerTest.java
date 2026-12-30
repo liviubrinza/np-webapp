@@ -3,8 +3,6 @@ package com.brinza.notary.controller.admin;
 import com.brinza.notary.config.AdminSessionRegistry;
 import com.brinza.notary.config.SystemSettings;
 import com.brinza.notary.service.AdminActivityLogger;
-import com.brinza.notary.service.GeoLocationService;
-import com.brinza.notary.service.TrafficStatsService;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(SystemSettingsAdminController.class)
-@Import({AdminSessionRegistry.class, TrafficStatsService.class, GeoLocationService.class})
+@Import(AdminSessionRegistry.class)
 @WithMockUser(roles = "TECHNICIAN")
 class SystemSettingsAdminControllerTest {
 

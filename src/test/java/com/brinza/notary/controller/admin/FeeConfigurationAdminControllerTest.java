@@ -8,8 +8,6 @@ import com.brinza.notary.dto.FixedFeeActsForm;
 import com.brinza.notary.dto.VatRatesForm;
 import com.brinza.notary.service.AdminActivityLogger;
 import com.brinza.notary.service.FeeConfigurationService;
-import com.brinza.notary.service.GeoLocationService;
-import com.brinza.notary.service.TrafficStatsService;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(FeeConfigurationAdminController.class)
-@Import({AdminSessionRegistry.class, TrafficStatsService.class, GeoLocationService.class})
+@Import(AdminSessionRegistry.class)
 @WithMockUser(roles = "ADMIN")
 class FeeConfigurationAdminControllerTest {
 

@@ -190,6 +190,8 @@ DB only stores metadata and the relative path.
 
 - `mvn spring-boot:run` for local dev (H2 profile)
 - `mvn clean package` produces a single executable jar
+- `docker compose up -d --build` runs the full stack (needs `.env`, see README); during dev,
+  `docker compose up -d umami` starts only Umami while the app runs from VS Code
 - `mvn test` does NOT run the SpotBugs/find-security-bugs check used by the
   `pr-security-tests.yml` CI workflow (that plugin binds to `verify`, a phase
   `test` never reaches). Run `mvn clean compile spotbugs:check` separately
@@ -259,9 +261,9 @@ Work through this list incrementally — confirm each step compiles and runs
 before moving to the next. Don't jump ahead to later steps until earlier ones
 are working.
 
-## Progress (as of 2026-08-18)
+## Progress (as of 2026-12-30)
 
-Steps 1–11 done and verified (full automated suite, not just manual curl
+Steps 1–12 done and verified (full automated suite, not just manual curl
 checks). Base package: `com.brinza.notary`. Everything under "beyond spec"
 below was added on top of the original numbered plan.
 
@@ -303,7 +305,7 @@ below was added on top of the original numbered plan.
       Extended well beyond original scope:
       - `AdminRole` — three roles (stored by name, no migration needed to add one):
         `TECHNICIAN` (everything), `ADMIN` (all but the TECHNICIAN-only Utilizatori Admin,
-        Configurare > Sistem/Servicii and Statistici > Trafic/Activitate/Loguri), and
+        Configurare > Sistem/Servicii and Statistici > Activitate/Loguri), and
         `UTILIZATOR` (day-to-day staff: Calendar, Programări, Utilitare and their own Profil
         only — Configurare and Statistici are hidden in the navbar *and* 403 in `SecurityConfig`;
         `UtilizatorRoleWorkflowTest`). Every role lands on the Calendar after login.
@@ -454,55 +456,15 @@ below was added on top of the original numbered plan.
       Services screen is now the live source of truth.
 - [x] **11. Admin statistics** — `StatisticsAdminController` under
       `/admin/statistics`: monthly counts by service/status with a Chart.js
-      chart, plus (beyond spec) traffic stats, an admin activity log
-      (`AdminActivityLogger` + `activity.html`), and a raw log viewer
-      (`LogViewerService` + `logs.html`).
-      - Traffic tab (`traffic.html`): per-client (by IP) breakdown of time
-        spent on each public page, plus a total. Deliberately **not**
-        persisted — `TrafficStatsService` is an in-memory, runtime-only
-        `@Service` (resets on restart, unbounded for the process lifetime;
-        traffic on a single-notary site was judged too low for that to
-        matter). Time-on-page can't be observed directly over HTTP, so it's
-        inferred from the gap between consecutive requests from the same IP:
-        a gap under 10 minutes is attributed to the page that preceded it; a
-        gap of 10 minutes or more means the visitor went idle, so that pause
-        is discarded (not counted as reading time) and the next request
-        starts a fresh session. Sessions for the same IP keep accumulating
-        into the same total for as long as the app runs — only the idle gap
-        itself is excluded. The page currently open in an ongoing session has
-        no counted duration yet; it's only added once another request
-        arrives (or dropped if none ever does within the timeout).
-        `PublicTrafficTrackingFilter` (`config.filters`) feeds it from real
-        traffic: only GETs to a known public page count as a "view" (locale
-        stripped, so `/ro/services` and `/en/services` are the same
-        `PublicPage.SERVICES` entry) — the booking form's POST isn't a page
-        view, and `/admin/**`, static assets, `/sitemap.xml`, etc. are
-        untouched. Gotcha: like `AdminSessionCorrelationFilter`,
-        `@WebMvcTest` slices pull in every `Filter`-type `@Component`
-        regardless of `basePackages`/`controllers()`, so every existing
-        `@WebMvcTest` needed `TrafficStatsService.class` added to its
-        `@Import` alongside `AdminSessionRegistry.class`.
-      - Traffic table also shows a session counter (`sessionCount`, one of
-        those idle-timeout transitions per client) and an approximate
-        (city-level) `location`, resolved via `GeoLocationService` — the
-        app's only outbound HTTP dependency (`http://ip-api.com`, free tier,
-        no API key; see README.md's Outbound Network Access note for the
-        prod firewall implication). Deliberately not a blocking lookup:
-        `TrafficStatsService.recordPageView` detects a brand-new IP
-        atomically via `computeIfAbsent`'s mapping-function guarantee and
-        fires `geoLocationService.resolveAsync(ip, session::setLocation)`
-        exactly once for it — an `@Async` fire-and-forget call (same pattern
-        as `AsyncEmailSender`), so the request thread never waits on it.
-        `location` stays `null` (shown as `—`) until/unless the callback
-        arrives; on failure or timeout (3s connect + read) it's simply never
-        called again — no retry, no persistence. Private/loopback IPs
-        (typical of local dev) short-circuit to `"Local"` without an outbound
-        call at all. `GeoLocationService`'s `RestClient` is hand-built with
-        `JdkClientHttpRequestFactory` (plain `spring-web`, already on the
-        classpath) rather than injecting Boot's autoconfigured
-        `RestClient.Builder` — that autoconfiguration lives in
-        `spring-boot-http-client`/a RestClient starter this project doesn't
-        depend on (`spring-boot-starter-webmvc` alone doesn't pull it in).
+      chart, plus (beyond spec) an admin activity log
+      (`AdminActivityLogger` + `activity.html`) and a raw log viewer
+      (`LogViewerService` + `logs.html`). Visitor statistics are Umami's job
+      (see step 12) — the former home-made Trafic tab (in-memory per-IP
+      time-on-page + ip-api.com geolocation) was removed on 2026-12-30.
+      - Outbound HTTP clients (`ExchangeRateService`) build their
+        `RestClient` by hand with `JdkClientHttpRequestFactory` (plain
+        `spring-web`) — Boot's autoconfigured `RestClient.Builder` lives in a
+        starter this project doesn't depend on.
 
 Beyond spec: runtime-editable app log level (`SystemSettings.logLevel`, same
 cache/persist pattern as `mailEnabled`) — dropdown posts to
@@ -668,10 +630,28 @@ TECHNICIAN, tabs via `utilitiesNav`):
   `FeeConfigurationServiceTest`, `UtilitiesAdminControllerTest`, `UtilitiesWorkflowTest`,
   `UtilitiesButtonStyleTest` (every Utilitare button is `btn-primary`).
 
+- [x] **12. Dockerize** — multi-stage `Dockerfile` (`maven:3.9-eclipse-temurin-25` →
+      `eclipse-temurin:25-jre`, non-root, tests skipped in the image build — CI runs them),
+      `.dockerignore`, `docker-compose.yml` with `app` + `postgres` + `umami` + `umami-db`, secrets
+      from a gitignored `.env` (`.env.example` lists them; `${VAR:?}` makes compose refuse to start
+      without them — for *every* service, since compose interpolates the whole file). App data in
+      the `app-data` volume (`/data/persistent`, `/data/logs`), `TZ=Europe/Bucharest` (scheduled
+      jobs follow server time), demo appointments off on the `docker` profile. Verified end to
+      end on 2026-12-30 (Flyway on Postgres 17, page views reaching Umami). When a new
+      filesystem path setting is added, give the `docker` profile a `/data/...` value or its
+      files land outside the volume.
+      - **Umami** (beyond spec, public pages only): `UmamiSettings` (`app.analytics.umami.
+        script-url`/`website-id`); `GlobalModelAttributes` (public advice only, so admin pages
+        never track) exposes it only when both are set, and `layout/fragments :: head` renders
+        the `<script defer>`. `SecurityConfig.cspDirectives` adds the script's origin to
+        `script-src` + `connect-src` only then. Dev: `docker compose up -d umami` + the website ID
+        in `application-local-dev.yml`. Umami drops bot/`HeadlessChrome` user agents, so a
+        headless-browser check needs a normal UA. The home-made Trafic tab was removed in favour of Umami.
+        Tests: `UmamiSettingsTest`, `SecurityConfigTest`, `UmamiTrackingWorkflowTest`,
+        `UmamiTrackingDisabledWorkflowTest`.
+
 Not started:
 
-- [ ] 12. Dockerize — no `Dockerfile`, `docker-compose.yml`, or
-      `.dockerignore` yet.
 - [ ] 13. Polish — a generic `error.html` exists but hasn't had a dedicated
       pass; no responsive CSS pass yet.
 
