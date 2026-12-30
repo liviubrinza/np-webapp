@@ -49,6 +49,15 @@ app:
   demo-data:
     appointments:
       enabled: true
+  # Umami usage statistics for the public pages (the tracker script is rendered only when both
+  # values are set). script-url is what the visitor's *browser* loads, so it must be reachable from
+  # outside: http://localhost:3000/script.js for local dev (`docker compose up -d umami`), the public
+  # Umami URL in production. website-id comes from Umami's UI (Settings > Websites) - set it in
+  # application-local-dev.yml for local dev, or via UMAMI_WEBSITE_ID in .env for docker.
+  analytics:
+    umami:
+      script-url: ${UMAMI_SCRIPT_URL:http://localhost:3000/script.js}
+      website-id: ${UMAMI_WEBSITE_ID:}
   # TODO: replace the address/hours placeholders with real values before deploy. These feed both
   # the Contact page display and the LegalService/OpeningHoursSpecification structured data
   # (StructuredDataService) - days-of-week must be kept in sync by hand with the separately
@@ -113,6 +122,10 @@ spring:
     locations: classpath:db/migration
 
 app:
+  # Sample appointments are for local dev only - never seed them into the real database.
+  demo-data:
+    appointments:
+      enabled: false
   storage:
     documents-dir: ${STORAGE_DOCUMENTS_DIR:/data/persistent}
   logging:

@@ -44,6 +44,36 @@ the app first.
 The H2 console is only enabled on the `h2` profile; it is not available when running
 against PostgreSQL (`docker` profile).
 
+## Running with Docker
+
+`docker-compose.yml` runs the full stack: the app (`docker` profile) + its PostgreSQL, and
+[Umami](https://umami.is) (usage statistics for the public pages) + its own PostgreSQL.
+
+1. `cp .env.example .env` and fill it in (random passwords, `openssl rand -base64 32` for
+   `TOTP_ENCRYPTION_KEY`, `openssl rand -hex 32` for `UMAMI_APP_SECRET`). `.env` is gitignored.
+2. `docker compose up -d --build` - app on `http://localhost:8080`, Umami on `http://localhost:3000`.
+
+Uploaded documents and logs live in the `app-data` volume, the databases in `postgres-data` /
+`umami-db-data`, so all of them survive rebuilds. The app container runs on `Europe/Bucharest` time.
+Change the seeded `admin`/`admin` app account and Umami's default `admin`/`umami` login right away.
+
+## Usage Statistics (Umami)
+
+Public pages load Umami's tracker only when `app.analytics.umami.website-id` is set; admin pages
+never do. One-time setup: open Umami, change its password, add the site under
+**Settings > Websites**, and copy the website ID:
+
+- **Local dev (VS Code / `mvn spring-boot:run`)**: run only Umami with `docker compose up -d umami`
+  (needs `.env`, see above), put the ID in `application-local-dev.yml`
+  (`app.analytics.umami.website-id`, see the template) and start the app as usual.
+- **Docker**: set `UMAMI_WEBSITE_ID` in `.env` and `docker compose up -d app`.
+
+`UMAMI_SCRIPT_URL` is loaded by the visitor's browser, so in production Umami must be reachable
+from the internet: put it behind the same HTTPS reverse proxy as the app (e.g.
+`https://stats.example.com`) and set `UMAMI_SCRIPT_URL=https://stats.example.com/script.js` - a
+plain-`http` script on an `https` site is blocked by browsers. The CSP automatically allows that
+origin. Umami ignores bots, including headless browsers.
+
 ## Outbound Network Access
 
 The admin Statistics > Traffic page resolves each visitor IP's approximate (city-level)

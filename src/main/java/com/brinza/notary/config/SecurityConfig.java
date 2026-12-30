@@ -1,5 +1,6 @@
 package com.brinza.notary.config;
 
+import com.brinza.notary.config.properties.UmamiSettings;
 import com.brinza.notary.service.TotpService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,20 +32,25 @@ public class SecurityConfig {
     // H2 console's own UI relies on inline scripts/styles and framing that a strict CSP would
     // break, and it's a dev-only tool anyway (see the CSRF exemption below), so it's excluded
     // rather than loosened for everyone.
-    private static final String CSP_DIRECTIVES = String.join("; ",
-            "default-src 'self'",
-            // 'unsafe-inline' is still needed for script-src/style-src: templates carry inline
-            // <script th:inline="javascript"> blocks (map/calendar/chart init) and Bootstrap/Google
-            // Fonts inject inline styles. Tightening this to a nonce-based policy is follow-up work.
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
-            "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: https://cdn.jsdelivr.net https://*.tile.openstreetmap.org",
-            "connect-src 'self'",
-            "object-src 'none'",
-            "base-uri 'self'",
-            "frame-ancestors 'self'",
-            "form-action 'self'");
+    // The Umami origin (if tracking is configured, see UmamiSettings) is added to script-src
+    // (the tracker script) and connect-src (the events it posts back to the same origin).
+    static String cspDirectives(UmamiSettings umami) {
+        String umamiOrigin = umami != null && umami.enabled() ? " " + umami.origin() : "";
+        return String.join("; ",
+                "default-src 'self'",
+                // 'unsafe-inline' is still needed for script-src/style-src: templates carry inline
+                // <script th:inline="javascript"> blocks (map/calendar/chart init) and Bootstrap/Google
+                // Fonts inject inline styles. Tightening this to a nonce-based policy is follow-up work.
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net" + umamiOrigin,
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+                "font-src 'self' https://fonts.gstatic.com",
+                "img-src 'self' data: https://cdn.jsdelivr.net https://*.tile.openstreetmap.org",
+                "connect-src 'self'" + umamiOrigin,
+                "object-src 'none'",
+                "base-uri 'self'",
+                "frame-ancestors 'self'",
+                "form-action 'self'");
+    }
 
     // Delegating to Spring Security's own handler (rather than a raw response.sendRedirect(...))
     // keeps the redirect target a plain literal, with no HttpServletRequest-derived value in the
@@ -74,16 +80,18 @@ public class SecurityConfig {
     }
 
     // ObjectProvider, not TotpService directly: the @WebMvcTest slices import this class but not
-    // the service layer, so the lookup is deferred to the (rare) TOTP POST itself.
+    // the service layer, so the lookup is deferred to the (rare) TOTP POST itself. UmamiSettings
+    // likewise: absent in those slices, which then simply get the CSP without an Umami origin.
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectProvider<TotpService> totpService,
+                                                   ObjectProvider<UmamiSettings> umamiSettings,
                                                    ApplicationEventPublisher eventPublisher) throws Exception {
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
                 .headers(headers -> headers
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                         .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
                                 new NegatedRequestMatcher(PathPatternRequestMatcher.pathPattern("/h2-console/**")),
-                                new ContentSecurityPolicyHeaderWriter(CSP_DIRECTIVES))))
+                                new ContentSecurityPolicyHeaderWriter(cspDirectives(umamiSettings.getIfAvailable())))))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/admin/login", TotpAuthenticationFilter.TOTP_LOGIN_URL).permitAll()

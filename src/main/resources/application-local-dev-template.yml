@@ -12,3 +12,8 @@ app:
   mail:
     enabled: true
     from: ${REAL_ACCOUNT_NAME}
+  # Umami usage statistics (optional): start Umami with `docker compose up -d umami`, add the site
+  # in its UI at http://localhost:3000 (Settings > Websites) and paste the website ID here.
+  analytics:
+    umami:
+      website-id: ""

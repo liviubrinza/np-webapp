@@ -43,3 +43,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Docker compose secrets (see .env.example)
+.env

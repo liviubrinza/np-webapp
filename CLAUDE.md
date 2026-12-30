@@ -190,6 +190,8 @@ DB only stores metadata and the relative path.
 
 - `mvn spring-boot:run` for local dev (H2 profile)
 - `mvn clean package` produces a single executable jar
+- `docker compose up -d --build` runs the full stack (needs `.env`, see README); during dev,
+  `docker compose up -d umami` starts only Umami while the app runs from VS Code
 - `mvn test` does NOT run the SpotBugs/find-security-bugs check used by the
   `pr-security-tests.yml` CI workflow (that plugin binds to `verify`, a phase
   `test` never reaches). Run `mvn clean compile spotbugs:check` separately
@@ -259,9 +261,9 @@ Work through this list incrementally — confirm each step compiles and runs
 before moving to the next. Don't jump ahead to later steps until earlier ones
 are working.
 
-## Progress (as of 2026-08-18)
+## Progress (as of 2026-12-30)
 
-Steps 1–11 done and verified (full automated suite, not just manual curl
+Steps 1–12 done and verified (full automated suite, not just manual curl
 checks). Base package: `com.brinza.notary`. Everything under "beyond spec"
 below was added on top of the original numbered plan.
 
@@ -668,10 +670,28 @@ TECHNICIAN, tabs via `utilitiesNav`):
   `FeeConfigurationServiceTest`, `UtilitiesAdminControllerTest`, `UtilitiesWorkflowTest`,
   `UtilitiesButtonStyleTest` (every Utilitare button is `btn-primary`).
 
+- [x] **12. Dockerize** — multi-stage `Dockerfile` (`maven:3.9-eclipse-temurin-25` →
+      `eclipse-temurin:25-jre`, non-root, tests skipped in the image build — CI runs them),
+      `.dockerignore`, `docker-compose.yml` with `app` + `postgres` + `umami` + `umami-db`, secrets
+      from a gitignored `.env` (`.env.example` lists them; `${VAR:?}` makes compose refuse to start
+      without them — for *every* service, since compose interpolates the whole file). App data in
+      the `app-data` volume (`/data/persistent`, `/data/logs`), `TZ=Europe/Bucharest` (scheduled
+      jobs follow server time), demo appointments off on the `docker` profile. Verified end to
+      end on 2026-12-30 (Flyway on Postgres 17, page views reaching Umami). When a new
+      filesystem path setting is added, give the `docker` profile a `/data/...` value or its
+      files land outside the volume.
+      - **Umami** (beyond spec, public pages only): `UmamiSettings` (`app.analytics.umami.
+        script-url`/`website-id`); `GlobalModelAttributes` (public advice only, so admin pages
+        never track) exposes it only when both are set, and `layout/fragments :: head` renders
+        the `<script defer>`. `SecurityConfig.cspDirectives` adds the script's origin to
+        `script-src` + `connect-src` only then. Dev: `docker compose up -d umami` + the website ID
+        in `application-local-dev.yml`. Umami drops bot/`HeadlessChrome` user agents, so a
+        headless-browser check needs a normal UA. The in-memory Traffic tab stays for now.
+        Tests: `UmamiSettingsTest`, `SecurityConfigTest`, `UmamiTrackingWorkflowTest`,
+        `UmamiTrackingDisabledWorkflowTest`.
+
 Not started:
 
-- [ ] 12. Dockerize — no `Dockerfile`, `docker-compose.yml`, or
-      `.dockerignore` yet.
 - [ ] 13. Polish — a generic `error.html` exists but hasn't had a dedicated
       pass; no responsive CSS pass yet.
 
