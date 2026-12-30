@@ -44,35 +44,77 @@ the app first.
 The H2 console is only enabled on the `h2` profile; it is not available when running
 against PostgreSQL (`docker` profile).
 
-## Running with Docker
+## Running with Docker and Umami
 
-`docker-compose.yml` runs the full stack: the app (`docker` profile) + its PostgreSQL, and
-[Umami](https://umami.is) (usage statistics for the public pages) + its own PostgreSQL.
+`docker-compose.yml` defines four services: the app (`docker` profile) + its PostgreSQL, and
+[Umami](https://umami.is) (usage statistics for the public pages) + its own PostgreSQL. During
+development only the Umami part runs in Docker; the app runs from VS Code as usual.
 
-1. `cp .env.example .env` and fill it in (random passwords, `openssl rand -base64 32` for
-   `TOTP_ENCRYPTION_KEY`, `openssl rand -hex 32` for `UMAMI_APP_SECRET`). `.env` is gitignored.
-2. `docker compose up -d --build` - app on `http://localhost:8080`, Umami on `http://localhost:3000`.
+Public pages load Umami's tracker only when a website ID is configured; admin pages never do.
+Without an ID the app behaves exactly as before, so none of this is required for day-to-day work.
+
+### One-time setup
+
+1. `cp .env.example .env` (gitignored) and fill in the empty values:
+   - `DB_PASSWORD`, `UMAMI_DB_PASSWORD`: any random string, e.g. `openssl rand -hex 16`
+   - `TOTP_ENCRYPTION_KEY`: `openssl rand -base64 32` (changing it later invalidates enrolled 2FA)
+   - `UMAMI_APP_SECRET`: `openssl rand -hex 32`
+
+   Compose checks every variable in the file, so all of them are needed even to start only Umami.
+2. `docker compose up -d umami`, wait until `docker compose ps` shows it `(healthy)`, open
+   `http://localhost:3000`, log in with `admin` / `umami` and change that password
+   (**Settings > Profile**).
+3. **Settings > Websites > Add website** (any name, domain `localhost` for dev or the real domain
+   for production) and copy its **Website ID**.
+
+### Development (app in VS Code, Umami in Docker)
+
+1. `docker compose up -d umami` (if not already running).
+2. Create `src/main/resources/application-local-dev.yml` (gitignored) with the website ID - or add
+   the block to it if you already use it for mail:
+   ```yaml
+   app:
+     analytics:
+       umami:
+         website-id: "<website ID>"
+   ```
+3. Start the app with **both** `h2` and `local-dev` profiles: the VS Code launch configuration
+   needs `"args": "--spring.profiles.active=h2,local-dev"` (start it from the Run and Debug panel;
+   the Run link above `main()` and the Spring Boot Dashboard ignore `launch.json` args), or
+   `./mvnw spring-boot:run -Dspring-boot.run.profiles=h2,local-dev`. The startup log must say
+   `The following 2 profiles are active: "h2", "local-dev"`.
+4. Open `http://localhost:8080/ro`; the page source contains
+   `<script defer src="http://localhost:3000/script.js" data-website-id="...">`, and the visit shows
+   up in Umami under the website's **Realtime** view within a few seconds.
+
+Locally Umami shows browser/OS but **no location**: every visit reaches it from the Docker gateway
+address (a private IP). Ad blockers (uBlock Origin, Brave Shields, ...) block the tracker, sometimes
+without listing the request in DevTools - allow `localhost` or use a browser without extensions.
+
+### Deployment (full stack in Docker)
+
+1. Do the one-time setup above on the server, with the real domain in step 3.
+2. In `.env` set `UMAMI_WEBSITE_ID` and `UMAMI_SCRIPT_URL`. The script URL is loaded by the
+   *visitor's* browser, so it must be Umami's public HTTPS address, e.g.
+   `https://stats.example.com/script.js` (a plain-`http` script on an `https` site is blocked). The
+   app's CSP allows that origin automatically. Set real SMTP values and `MAIL_ENABLED=true` to send
+   booking emails.
+3. Set `app.base-url` in `application.yml` to the real domain (canonical URLs, sitemap).
+4. `docker compose up -d --build` - app on port 8080, Umami on port 3000.
+5. Put an HTTPS reverse proxy in front of both (e.g. `example.com` -> `:8080`,
+   `stats.example.com` -> `:3000`) and don't expose 8080/3000 to the internet directly. The proxy
+   must pass the visitor's IP in `X-Forwarded-For`, or Umami can't resolve locations.
+6. Log in to the app and change the seeded `admin` / `admin` account.
 
 Uploaded documents and logs live in the `app-data` volume, the databases in `postgres-data` /
 `umami-db-data`, so all of them survive rebuilds. The app container runs on `Europe/Bucharest` time.
-Change the seeded `admin`/`admin` app account and Umami's default `admin`/`umami` login right away.
 
-## Usage Statistics (Umami)
+### Useful commands
 
-Public pages load Umami's tracker only when `app.analytics.umami.website-id` is set; admin pages
-never do. One-time setup: open Umami, change its password, add the site under
-**Settings > Websites**, and copy the website ID:
-
-- **Local dev (VS Code / `mvn spring-boot:run`)**: run only Umami with `docker compose up -d umami`
-  (needs `.env`, see above), put the ID in `application-local-dev.yml`
-  (`app.analytics.umami.website-id`, see the template) and start the app as usual.
-- **Docker**: set `UMAMI_WEBSITE_ID` in `.env` and `docker compose up -d app`.
-
-`UMAMI_SCRIPT_URL` is loaded by the visitor's browser, so in production Umami must be reachable
-from the internet: put it behind the same HTTPS reverse proxy as the app (e.g.
-`https://stats.example.com`) and set `UMAMI_SCRIPT_URL=https://stats.example.com/script.js` - a
-plain-`http` script on an `https` site is blocked by browsers. The CSP automatically allows that
-origin. Umami ignores bots, including headless browsers.
+- Logs: `docker compose logs -f app` (or `umami`)
+- Rebuild the app after code changes: `docker compose up -d --build app`
+- Stop everything, keep the data: `docker compose down`
+- Stop everything and **delete all data** (databases, documents, statistics): `docker compose down -v`
 
 ## Outbound Network Access
 
